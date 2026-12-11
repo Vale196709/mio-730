@@ -82,3 +82,9 @@ console.log('Tutti i test superati');
   assert.equal(M.conservaFino(2026), '31/12/2032');
   console.log('Controllo fiscale: test superati');
 }
+{
+  require('../app/js/modello.js');
+  const h = M.modello([{ cat: 'spo', imp: 250, data: '2026-02-01', ben: 'Luca', tra: true }], { y: { 2026: { red: 30000 } } }, 2026);
+  assert.ok(h.includes('BOZZA NON UFFICIALE') && h.includes('<td>16</td>'), 'facsimile con codice 16');
+  console.log('Facsimile: test superati');
+}

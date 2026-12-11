@@ -63,3 +63,13 @@ M730.REQ = {
   odv:'Ricevuta dell\'organizzazione di volontariato con il suo codice fiscale; pagamento tracciabile.',
   edil:'Bonifico "parlante" per detrazioni fiscali, fatture, titolo edilizio o autocertificazione, dati catastali; per l\'ecobonus anche la comunicazione all\'ENEA entro 90 giorni.'
 };
+/* Collocazione nel modello 730 (righi del quadro E; codici dei righi E8-E10). */
+M730.RIGO = {
+  san:{r:'E1',col:'col. 2',d:'Spese sanitarie'}, vet:{r:'E8-E10',cod:29,d:'Spese veterinarie'}, mut:{r:'E7',d:'Interessi mutui abitazione principale'},
+  ist:{r:'E8-E10',cod:12,d:'Spese di istruzione'}, uni:{r:'E8-E10',cod:13,d:'Spese universitarie'}, nid:{r:'E8-E10',cod:33,d:'Asili nido'},
+  spo:{r:'E8-E10',cod:16,d:'Attività sportive ragazzi'}, ass:{r:'E8-E10',cod:36,d:'Assicurazioni vita e infortuni'}, nau:{r:'E8-E10',cod:39,d:'Assicurazioni non autosufficienza'},
+  tra:{r:'E8-E10',cod:40,d:'Abbonamenti trasporto pubblico'}, fun:{r:'E8-E10',cod:14,d:'Spese funebri'}, aff:{r:'E8-E10',cod:18,d:'Canoni studenti fuori sede'},
+  age:{r:'E8-E10',cod:17,d:'Intermediazione immobiliare'}, onl:{r:'E8-E10',cod:61,d:'Erogazioni ONLUS (26%)'}, par:{r:'E8-E10',cod:62,d:'Erogazioni partiti politici'},
+  ets:{r:'E8-E10',cod:71,d:'Erogazioni ONLUS, APS, ETS (30%)'}, odv:{r:'E8-E10',cod:76,d:'Erogazioni OdV ed ETS (35%)'}
+};
+M730.FAMCOD = {coniuge:'C', figlio:'F', altro:'G'};

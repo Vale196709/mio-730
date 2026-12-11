@@ -254,6 +254,13 @@ $('ctlList').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.dataset.e){$('list').querySelector(`[data-e="${CSS.escape(b.dataset.e)}"]`)?.click();return}
   const id=b.dataset.cons||b.dataset.prova;const it=S.items.find(x=>x.id===id);if(!it)return;
   const k=b.dataset.cons?'cons':'prova';const n={...it,[k]:true,hist:hist(it,k==='cons'?'documento originale conservato':'prova del pagamento conservata')};await addSpesa(n);render()});
+/* facsimile 730 */
+for(const el of document.querySelectorAll('[data-an]'))el.addEventListener('input',()=>{S.prof.anag={...(S.prof.anag||{}),[el.dataset.an]:el.dataset.an==='cf'?el.value.toUpperCase():el.value};saveProf()});
+const fillAn=()=>{for(const el of document.querySelectorAll('[data-an]'))el.value=(S.prof.anag||{})[el.dataset.an]||''};
+const modHtml=()=>M.modello(S.items,S.prof,+$('anno').value);
+$('modShow').addEventListener('click',()=>{const f=$('modFrame');f.srcdoc=modHtml();f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})});
+$('modDl').addEventListener('click',()=>save('730-facsimile-redditi-'+$('anno').value+'.html',modHtml(),'text/html'));
+$('anno').addEventListener('change',()=>{if(!$('modFrame').hidden)$('modFrame').srcdoc=modHtml()});
 /* fascicolo */
 function fascicolo(){const y=+$('anno').value,L=M.liquida(S.items,S.prof,y),A=M.audit(S.items,S.prof,y);const docName=id=>{const d=S.docs.find(x=>x.id===id);return d?d.name:''};
   const fd=ts=>new Date(ts).toLocaleString('it-IT');
@@ -286,6 +293,6 @@ $('cpFasc').addEventListener('click',async()=>{const t=document.createElement('d
 render();renderDocs();
 S.load().then(mode=>{
   status(mode==='db'?'Dati salvati nel tuo account, privati e disponibili su ogni dispositivo.':'Archivio online non raggiungibile: i dati restano solo in questo browser.');
-  migrate();fillProf();render();renderDocs();
+  migrate();fillProf();fillAn();render();renderDocs();
 });
 }

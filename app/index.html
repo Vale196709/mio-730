@@ -66,6 +66,18 @@
     <p class="note" id="empty">Nessuna spesa per quest'anno. Aggiungi la prima qui sopra.</p>
   </section>
 
+  <section id="modello">
+    <h2>Modello 730 (facsimile)</h2>
+    <p class="note">Una bozza organizzata per quadri e righi come il modello ufficiale, da ricopiare nel 730 precompilato o da portare al CAF. È chiaramente marcata come non ufficiale.</p>
+    <div class="grid">
+      <div><label for="an_nome">Cognome e nome</label><input id="an_nome" data-an="nome" autocomplete="name"></div>
+      <div><label for="an_cf">Codice fiscale</label><input id="an_cf" data-an="cf" autocapitalize="characters" maxlength="16"></div>
+      <div><label for="an_com">Comune di residenza</label><input id="an_com" data-an="comune"></div>
+    </div>
+    <div class="row"><button type="button" id="modShow">Mostra il facsimile</button><button type="button" class="ghost" id="modDl">Scarica il facsimile</button></div>
+    <iframe id="modFrame" title="Facsimile del modello 730" hidden sandbox="" style="width:100%;height:75vh;border:1px solid var(--rule);border-radius:8px;margin-top:12px;background:#fff"></iframe>
+  </section>
+
   <section id="controllo">
     <h2>Controllo fiscale</h2>
     <p class="note">Se l'Agenzia ti chiede i documenti (controllo formale), ogni spesa deve avere documento e prova del pagamento. Qui vedi cosa manca, anno per anno.</p>
@@ -173,6 +185,7 @@
 <script src="js/engine.js"></script>
 <script src="js/store.js"></script>
 <script src="js/docs.js"></script>
+<script src="js/modello.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

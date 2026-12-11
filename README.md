@@ -25,4 +25,6 @@ Inoltre: donazioni al 26/30/35%, bonus casa a rate (ristrutturazione, ecobonus, 
 
 Controllo fiscale: per ogni spesa verifica documento, prova del pagamento, tracciabilità, beneficiario a carico, età per lo sport, doppioni e differenze dal precompilato; punteggio di copertura documentale, data di conservazione (31/12 del quinto anno dopo la presentazione), registro delle modifiche per voce, fascicolo HTML e CSV per CAF o controllo formale (art. 36-ter).
 
+Facsimile del modello 730 per quadri e righi (frontespizio, familiari, quadri B, C, E con codici E8-E10, prospetto di liquidazione), marcato come bozza non ufficiale, da ricopiare nella precompilata o portare al CAF (`app/js/modello.js`).
+
 Prossimi passi: crediti d'imposta, eccedenze della dichiarazione precedente, 730 congiunto.
