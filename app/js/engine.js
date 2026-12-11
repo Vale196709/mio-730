@@ -2,6 +2,7 @@
 window.M730 = window.M730 || {};
 (function(M){
 M.irpef = function(r,y){const sc=M.IRPEF[y>=2026?2026:2025];let t=0,prev=0;for(const [lim,a] of sc){if(r>prev)t+=(Math.min(r,lim)-prev)*a;prev=lim}return t};
+M.detLav13 = function(r,gg){let d=0;if(r<=15000)d=1955;else if(r<=28000)d=1910+1190*(28000-r)/13000;else if(r<=50000)d=1910*(50000-r)/22000;if(r>25000&&r<=35000)d+=65;return d*Math.min(gg||365,365)/365};
 M.detLav = function(r,gg){let d=0;if(r<=15000)d=1955;else if(r<=28000)d=1910+1190*(28000-r)/13000;else if(r<=50000)d=1910*(50000-r)/22000;if(r>25000&&r<=35000)d+=65;d=d*Math.min(gg||365,365)/365;
   let u=0;if(r>20000&&r<=32000)u=1000;else if(r>32000&&r<40000)u=1000*(40000-r)/8000;return d+u};
 const eur=v=>(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -19,8 +20,13 @@ M.compute = function(items,prof,y){
     if(c.per){const by={};for(const i of ok){const p=(i.ben||'Io').trim().toLowerCase()||'io';by[p]=(by[p]||0)+(+i.imp||0)}amm=Object.values(by).reduce((a,v)=>a+Math.min(v,c.cap),0)}
     else{amm=ok.reduce((a,i)=>a+(+i.imp||0),0);if(c.cap)amm=Math.min(amm,c.cap)}
     if(c.fr)amm=Math.max(0,amm-c.fr);
+    if(c.min&&amm<c.min)amm=0;
     return {c,spent,amm,nt,det:0,n:list.length};
   });
+  // bonus casa: rata dell'anno, nel tetto solo per spese dal 2025
+  for(const e of (prof.edil||[])){const t=M.EDIL[e.tipo]||M.EDIL.altro;const a=+e.anno||0,n=+e.rate||t.rate;if(!(a&&y>=a&&y<a+n))continue;
+    const imp=t.lim?Math.min(+e.imp||0,t.lim):(+e.imp||0);const perc=(e.perc!==''&&e.perc!=null)?(+e.perc)/100:t.perc(a,e.pc!==false);
+    rows.push({c:{k:'edil',n:t.n+(e.des?' ('+e.des+')':'')+', rata '+(y-a+1)+'/'+n,exT:a<2025,exR:true,perc,edil:true,anno:a},spent:imp/n,amm:imp/n,nt:0,det:0,n:1,ed:e})}
   const warns=[];
   if(r>75000&&y>=2025){
     const base=r>100000?8000:14000;const fig=+prof.fig||0;
@@ -29,9 +35,9 @@ M.compute = function(items,prof,y){
     const tot=inT.reduce((a,x)=>a+x.amm,0);
     if(tot>lim){const f=lim/tot;inT.forEach(x=>x.amm*=f);warns.push('Reddito oltre 75.000 €: le spese soggette al tetto sono ridotte a '+eur(lim)+' ('+M.eur0(base)+' × '+k+').')}
   }
-  rows.forEach(x=>x.det=x.amm*.19);
+  rows.forEach(x=>x.det=x.amm*(x.c.perc||.19));
   if(r>120000){const f=Math.max(0,(240000-r)/120000);rows.filter(x=>!x.c.exR).forEach(x=>x.det*=f);warns.push('Reddito oltre 120.000 €: detrazioni ridotte al '+Math.round(f*100)+'% (escluse sanitarie e mutuo).')}
-  if(y>=2026&&r>200000){let cut=440;for(const x of rows.filter(x=>x.c.k!=='san')){const t=Math.min(cut,x.det);x.det-=t;cut-=t}warns.push('Reddito oltre 200.000 €: detrazioni al 19% ridotte di 440 € (escluse sanitarie).')}
+  if(y>=2026&&r>200000){let cut=440;for(const x of rows.filter(x=>x.c.k!=='san'&&!x.c.perc)){const t=Math.min(cut,x.det);x.det-=t;cut-=t}warns.push('Reddito oltre 200.000 €: detrazioni al 19% ridotte di 440 € (escluse sanitarie).')}
   rows.forEach(x=>{if(x.nt>0)warns.push(x.c.n+': '+eur(x.nt)+' pagati senza mezzo tracciabile, esclusi dal calcolo.')});
   const det=rows.reduce((a,x)=>a+x.det,0);
   const cap=Math.max(0,M.irpef(r,y)-M.detLav(r,prof.gg));
@@ -73,16 +79,27 @@ M.liquida=function(items,prof,y){
   const p={...prof,fig:fam.length?fam.filter(f=>f.tipo==='figlio').length:(+prof.fig||0),dis:prof.dis||fam.some(f=>f.tipo==='figlio'&&f.disab)};
   const redLav=+prof.red||0, altri=+prof.altri||0, ded=+prof.ded||0;
   const rc=redLav+altri;                       // reddito complessivo
+  const ced21=+prof.ced21||0, ced10=+prof.ced10||0;
+  const rcDet=rc+ced21+ced10;                  // i canoni in cedolare contano per le soglie delle detrazioni
   const base=Math.max(0,rc-ded);               // imponibile
-  const oneri=M.compute(items,{...p,red:rc},y);
+  const oneri=M.compute(items,{...p,red:rcDet},y);
   const lorda=M.irpef(base,y);
-  const dLav=redLav>0?M.detLav(rc,prof.gg):0;
-  const dFam=M.detFam(rc,fam);
+  const dLav=redLav>0?M.detLav(rcDet,prof.gg):0;
+  const dFam=M.detFam(rcDet,fam);
   const altreDet=+prof.altreDet||0;            // es. rate bonus edilizi
   const detTot=dLav+dFam.tot+oneri.det+altreDet;
   const netta=Math.max(0,lorda-detTot);
   const perse=Math.max(0,detTot-lorda);
   const cu=prof.cu||{};
+  // trattamento integrativo (art. 1 DL 3/2020)
+  let ti=0;const gg=Math.min(+prof.gg||365,365);
+  if(redLav>0&&rcDet<=15000){if(lorda>M.detLav13(rcDet,gg)-75*gg/365)ti=1200*gg/365}
+  else if(redLav>0&&rcDet<=28000){const mut21=prof.mut2021?(oneri.rows.find(x=>x.c.k==='mut')||{det:0}).det:0;
+    const ed21=oneri.rows.filter(x=>x.c.edil&&x.c.anno<=2021).reduce((a,x)=>a+x.det,0);
+    const sum=M.detLav13(rcDet,gg)+dFam.tot+mut21+ed21;if(sum>lorda)ti=Math.min(1200,sum-lorda)}
+  const tiErog=+cu.ti_erogato||0, tiSaldo=tiErog-ti; // >0 da restituire, <0 a credito
+  // cedolare secca
+  const cedImp=ced21*.21+ced10*.10, cedAcc=+prof.cedAcc||0, cedSaldo=cedImp-cedAcc, cedAccNext=cedImp>51.65?cedImp:0;
   const rit=+cu.ritenute_irpef||0;
   const irpefSaldo=netta-rit;                  // >0 debito, <0 credito
   const dovuteAdd=netta>0;                     // addizionali dovute solo se c'è IRPEF netta
@@ -99,12 +116,13 @@ M.liquida=function(items,prof,y){
   const accComTot=dovuteAdd?M.addCom(base,ad.comNext||ad.com,ad.esenz)*.3:0;
   const accCom=Math.max(0,accComTot-(+cu.acconto_comunale_succ||0));
   const acc1=accIrpef>257.52?accIrpef*.4:0, acc2=accIrpef-acc1;
-  const risultato=irpefSaldo+regSaldo+comSaldo+accIrpef+accCom; // >0 da pagare, <0 rimborso
+  const risultato=irpefSaldo+tiSaldo+regSaldo+comSaldo+accIrpef+accCom+cedSaldo+cedAccNext; // >0 da pagare, <0 rimborso
   const warns=[...oneri.warns,...dFam.note];
   if(perse>0.5)warns.push('Detrazioni oltre l\'imposta: '+M.eur(perse)+' non possono essere recuperati (incapienza).');
   if(!rit&&redLav)warns.push('Mancano le ritenute IRPEF della CU (punto 21): senza di esse il risultato non è attendibile.');
   if(pY&&pY.nota)warns.push(pY.nota);
   if(!(ad.reg||[]).some(s=>+s[1]>0)&&dovuteAdd)warns.push('Imposta l\'aliquota dell\'addizionale regionale della tua regione.');
-  return {y,rc,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
+  if(tiSaldo>0.5)warns.push('Trattamento integrativo ricevuto in busta paga non spettante: '+M.eur(tiSaldo)+' da restituire.');
+  return {y,rc,rcDet,ti,tiErog,tiSaldo,cedImp,cedAcc,cedSaldo,cedAccNext,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
 };
 })(M730);

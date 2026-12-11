@@ -74,6 +74,7 @@
       <div><label for="cu_reg">Addizionale regionale trattenuta (punto 22)</label><input id="cu_reg" data-cu="addizionale_regionale" type="number" min="0" step="0.01" inputmode="decimal"></div>
       <div><label for="cu_com">Addizionale comunale trattenuta (punti 26 + 27)</label><input id="cu_com" data-cu="addizionale_comunale" type="number" min="0" step="0.01" inputmode="decimal"></div>
       <div><label for="cu_acc">Acconto comunale anno dopo (punto 29)</label><input id="cu_acc" data-cu="acconto_comunale_succ" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_ti">Trattamento integrativo ricevuto (punto 391)</label><input id="cu_ti" data-cu="ti_erogato" type="number" min="0" step="0.01" inputmode="decimal"></div>
       <div><label for="cu_dat">Datore di lavoro</label><input id="cu_dat" data-cu="datore"></div>
     </div>
     <h3 class="h3">Altri redditi, deduzioni, detrazioni</h3>
@@ -83,6 +84,13 @@
       <div><label for="altreDet">Altre detrazioni (es. rate bonus edilizi)</label><input id="altreDet" type="number" min="0" step="0.01" inputmode="decimal"></div>
     </div>
     <label class="chk"><input id="mpre" type="checkbox" checked> Mutuo stipulato entro il 31/12/2024</label>
+    <label class="chk"><input id="mut2021" type="checkbox"> Mutuo stipulato entro il 31/12/2021 (conta per il trattamento integrativo)</label>
+    <h3 class="h3">Affitti con cedolare secca</h3>
+    <div class="grid">
+      <div><label for="ced21">Canoni annui al 21% (€)</label><input id="ced21" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="ced10">Canoni concordati al 10% (€)</label><input id="ced10" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="cedAcc">Acconti cedolare già versati (€)</label><input id="cedAcc" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    </div>
   </section>
 
   <section id="familiari">
@@ -90,6 +98,13 @@
     <p class="note">A carico se il familiare ha un reddito fino a 2.840,51 € (4.000 € per i figli fino a 24 anni). Dal 2025 la detrazione per i figli spetta solo dai 21 ai 29 anni (o se disabili); gli altri familiari solo se sono genitori o nonni conviventi.</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Chi</th><th>Nome</th><th>Età</th><th>Mesi</th><th>%</th><th>Disabile</th><th></th></tr></thead><tbody id="famList"></tbody></table></div>
     <div class="row"><button type="button" class="ghost" data-addfam="coniuge">Aggiungi coniuge</button><button type="button" class="ghost" data-addfam="figlio">Aggiungi figlio</button><button type="button" class="ghost" data-addfam="altro">Aggiungi genitore convivente</button></div>
+  </section>
+
+  <section id="bonuscasa">
+    <h2>Bonus casa</h2>
+    <p class="note">Ristrutturazioni, ecobonus, mobili e altri lavori si detraggono a rate annuali. Indica l'anno della spesa: l'app calcola la rata di ogni anno. L'aliquota si propone da sola (2025-2026: 50% sull'abitazione principale, 36% sulle altre), ma puoi cambiarla.</p>
+    <div id="edList"></div>
+    <div class="row"><button type="button" class="ghost" id="addEd">Aggiungi intervento</button></div>
   </section>
 
   <section id="addizionali">
@@ -134,7 +149,7 @@
         <p>Detrazione del 19% sugli oneri del quadro E. Spese sanitarie e veterinarie: franchigia di 129,11 €; veterinarie fino a 550 €. Interessi mutuo prima casa fino a 4.000 €. Istruzione 1.000 € per studente, sport dei ragazzi (5-18 anni) 210 €, asilo nido 632 € per figlio, funebri 1.550 € per decesso, trasporto pubblico 250 €, assicurazioni vita e infortuni 530 €, non autosufficienza 1.291,14 €, affitto studenti fuori sede 2.633 €, agenzia immobiliare 1.000 €.</p>
         <p>Il pagamento deve essere tracciabile: fanno eccezione farmaci, dispositivi medici e prestazioni di strutture pubbliche o convenzionate con il SSN.</p>
         <p>Oltre 120.000 € di reddito la detrazione si riduce fino ad azzerarsi a 240.000 € (escluse sanitarie e mutuo). Dal 2025, oltre 75.000 € c'è un tetto alle spese detraibili: 14.000 € (8.000 € oltre 100.000 €) per un coefficiente di 0,50 senza figli, 0,70 con un figlio, 0,85 con due, 1 con tre o più o un figlio disabile; restano fuori sanitarie e mutui stipulati entro il 2024. Per il 2026, oltre 200.000 € le detrazioni al 19% (escluse sanitarie) si riducono di 440 €.</p>
-        <p>Le detrazioni non possono superare l'IRPEF lorda: la parte in eccesso si perde. Detrazioni da lavoro dipendente con l'ulteriore detrazione tra 20.000 e 40.000 €; familiari a carico secondo l'art. 12 del TUIR. Le addizionali sono dovute solo se resta IRPEF netta. Acconto IRPEF pari al 100% del debito se supera 51,65 € (40% a luglio e 60% a novembre se supera 257,52 €); acconto comunale del 30%. Aliquote IRPEF: 23% fino a 28.000 €, poi 35% (2025) o 33% (2026) fino a 50.000 €, 43% oltre. Non sono ancora gestiti: trattamento integrativo, crediti d'imposta, eccedenze della dichiarazione precedente, cedolare secca, oneri al 26-35%. È una stima, non un calcolo ufficiale. Il 730 va poi inviato dal portale dell'Agenzia delle Entrate o tramite CAF.</p>
+        <p>Le detrazioni non possono superare l'IRPEF lorda: la parte in eccesso si perde. Detrazioni da lavoro dipendente con l'ulteriore detrazione tra 20.000 e 40.000 €; familiari a carico secondo l'art. 12 del TUIR. Le addizionali sono dovute solo se resta IRPEF netta. Acconto IRPEF pari al 100% del debito se supera 51,65 € (40% a luglio e 60% a novembre se supera 257,52 €); acconto comunale del 30%. Aliquote IRPEF: 23% fino a 28.000 €, poi 35% (2025) o 33% (2026) fino a 50.000 €, 43% oltre. Donazioni: 26% a ONLUS e partiti (da 30 €), 30% a enti del Terzo settore, 35% a organizzazioni di volontariato, fino a 30.000 €. Bonus casa a rate: ristrutturazione ed ecobonus al 50% sull'abitazione principale e al 36% sulle altre per le spese 2025-2026 (36% e 30% dal 2027), mobili al 50% fino a 5.000 €. Trattamento integrativo: 1.200 € fino a 15.000 € di reddito se l'imposta supera la detrazione da lavoro meno 75 €; tra 15.000 e 28.000 € la differenza tra alcune detrazioni e l'imposta, fino a 1.200 €. Cedolare secca al 21% o al 10%, con acconto del 100%. Non ancora gestiti: crediti d'imposta ed eccedenze della dichiarazione precedente. È una stima, non un calcolo ufficiale. Il 730 va poi inviato dal portale dell'Agenzia delle Entrate o tramite CAF.</p>
       </div>
     </details>
   </section>

@@ -19,18 +19,18 @@ $('cat').addEventListener('change',catNote);catNote();
 $('dat').value=today();
 if(new Date().getFullYear()<2026)$('anno').value='2025';
 
-const NUMS=['red','gg','altri','ded','altreDet'];
+const NUMS=['red','gg','altri','ded','altreDet','ced21','ced10','cedAcc'];
 $('regRows').innerHTML=[0,1,2,3].map(i=>`<div><label for="rl${i}">Scaglione ${i+1}: fino a (€)</label><input id="rl${i}" data-reg="${i},0" type="number" min="0" step="1" inputmode="decimal" placeholder="${i?'':'15000'}"></div><div><label for="ra${i}">Aliquota (%)</label><input id="ra${i}" data-reg="${i},1" type="number" min="0" max="5" step="0.01" inputmode="decimal" placeholder="${i?'':'1,23'}"></div>`).join('');
 $('apreset').innerHTML=Object.entries(M.ADD_PRESETS||{}).map(([k,v])=>`<option value="${esc(k)}">${esc(v.nome)}: aliquote preimpostate</option>`).join('')+'<option value="">Altra residenza: inserisco io le aliquote</option>';
 const presetOf=()=>{const v=(S.prof.add||{}).preset;return v===undefined?'lazio-roma':v};
 function showPreset(){const k=presetOf();$('apreset').value=k;$('addManual').hidden=!!k;const pr=k&&M.ADD_PRESETS[k];
   $('presetNote').textContent=pr?'Regionale: 1,73% fino a 15.000 € e 3,33% oltre, ma 1,73% su tutto se l\'imponibile non supera 28.000 €; 60 € di detrazione appena sopra. Comunale: 0,9% con esenzione fino a 14.000 €.':''}
 $('apreset').addEventListener('change',()=>{S.prof.add={...(S.prof.add||{}),preset:$('apreset').value};showPreset();saveProf();render()});
-function fillProf(){showPreset();const p=S.prof;for(const id of NUMS)$(id).value=p[id]??'';if(!p.gg&&p.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;
+function fillProf(){showPreset();const p=S.prof;for(const id of NUMS)$(id).value=p[id]??'';if(!p.gg&&p.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;$('mut2021').checked=!!p.mut2021;
   for(const el of document.querySelectorAll('[data-cu]'))el.value=(p.cu||{})[el.dataset.cu]??'';
   const ad=p.add||{};for(const el of document.querySelectorAll('[data-add]'))el.value=ad[el.dataset.add]??'';
   for(const el of document.querySelectorAll('[data-reg]')){const [i,j]=el.dataset.reg.split(',').map(Number);el.value=((ad.reg||[])[i]||[])[j]??''}
-  renderFam()}
+  renderFam();renderEd()}
 const FAMT={coniuge:'Coniuge',figlio:'Figlio',altro:'Genitore convivente'};
 function renderFam(){const fam=S.prof.fam||[];
   $('famList').innerHTML=fam.map((f,i)=>`<tr data-f="${i}"><td>${esc(FAMT[f.tipo]||f.tipo)}</td><td><input data-k="nome" value="${esc(f.nome||'')}" aria-label="Nome"></td><td>${f.tipo==='figlio'?`<input data-k="eta" type="number" min="0" max="99" value="${esc(f.eta??'')}" aria-label="Età" style="max-width:70px">`:''}</td><td><input data-k="mesi" type="number" min="0" max="12" value="${esc(f.mesi??12)}" aria-label="Mesi a carico" style="max-width:70px"></td><td>${f.tipo==='coniuge'?'':`<select data-k="perc" aria-label="Percentuale"><option value="100"${+f.perc!==50?' selected':''}>100%</option><option value="50"${+f.perc===50?' selected':''}>50%</option></select>`}</td><td>${f.tipo==='figlio'?`<input data-k="disab" type="checkbox" ${f.disab?'checked':''} aria-label="Disabile" style="width:22px;min-height:22px">`:''}</td><td><button class="link" data-rmf="${i}">Rimuovi</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">Nessun familiare a carico.</td></tr>'}
@@ -45,6 +45,28 @@ for(const el of document.querySelectorAll('[data-reg]'))el.addEventListener('inp
 const saveProf=()=>S.saveProf(()=>status('Errore nel salvataggio del profilo'));
 for(const id of NUMS)$(id).addEventListener('input',()=>{S.prof[id]=$(id).value===''?'':+$(id).value;saveProf();render()});
 $('mpre').addEventListener('change',()=>{S.prof.mpre=$('mpre').checked;saveProf();render()});
+$('mut2021').addEventListener('change',()=>{S.prof.mut2021=$('mut2021').checked;saveProf();render()});
+/* bonus casa */
+const edOpts=sel=>Object.entries(M.EDIL).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${esc(v.n)}</option>`).join('');
+function edRata(e){const t=M.EDIL[e.tipo]||M.EDIL.altro;const a=+e.anno||0;const imp=t.lim?Math.min(+e.imp||0,t.lim):(+e.imp||0);const perc=(e.perc!==''&&e.perc!=null)?+e.perc/100:t.perc(a,e.pc!==false);return imp*perc/(+e.rate||t.rate)}
+function edPercDef(e){const t=M.EDIL[e.tipo]||M.EDIL.altro;return Math.round(t.perc(+e.anno||0,e.pc!==false)*100)}
+function renderEd(){const ed=S.prof.edil||[];
+  $('edList').innerHTML=ed.map((e,i)=>`<div class="prop" data-ed="${i}"><div class="grid">
+    <div><label>Tipo</label><select data-k="tipo">${edOpts(e.tipo)}</select></div>
+    <div><label>Descrizione</label><input data-k="des" value="${esc(e.des||'')}"></div>
+    <div><label>Anno della spesa</label><input data-k="anno" type="number" min="2010" max="2030" value="${esc(e.anno??'')}"></div>
+    <div><label>Importo pagato (€)</label><input data-k="imp" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(e.imp??'')}"></div>
+    <div><label>Detrazione (%)</label><input data-k="perc" type="number" min="0" max="110" step="1" value="${esc(e.perc??'')}" placeholder="${edPercDef(e)}"></div>
+    <div><label>Numero di rate</label><input data-k="rate" type="number" min="1" max="10" value="${esc(e.rate??'')}" placeholder="${(M.EDIL[e.tipo]||M.EDIL.altro).rate}"></div>
+  </div><label class="chk"><input data-k="pc" type="checkbox" ${e.pc!==false?'checked':''}> Abitazione principale</label>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><span>Rata annua: <strong data-rata>${eur(edRata(e))}</strong></span><button class="link" data-rmed="${i}">Rimuovi</button></div></div>`).join('')||'<p class="note">Nessun intervento.</p>'}
+$('addEd').addEventListener('click',()=>{S.prof.edil=[...(S.prof.edil||[]),{tipo:'ristr',anno:+$('anno').value,imp:'',pc:true,perc:'',rate:''}];renderEd();saveProf();render()});
+$('edList').addEventListener('click',e=>{const b=e.target.closest('button[data-rmed]');if(!b)return;S.prof.edil=(S.prof.edil||[]).filter((_,i)=>i!==+b.dataset.rmed);renderEd();saveProf();render()});
+const edEdit=ev=>{const el=ev.target;const tr=el.closest('[data-ed]');if(!tr||!el.dataset.k)return;const e=(S.prof.edil||[])[+tr.dataset.ed];if(!e)return;const k=el.dataset.k;
+  e[k]=el.type==='checkbox'?el.checked:(k==='des'||k==='tipo')?el.value:(el.value===''?'':num(el.value));
+  tr.querySelector('[data-rata]').textContent=eur(edRata(e));const pi=tr.querySelector('[data-k="perc"]');pi.placeholder=edPercDef(e);
+  if(ev.type==='change'&&(k==='tipo'))renderEd();saveProf();render()};
+$('edList').addEventListener('input',edEdit);$('edList').addEventListener('change',edEdit);
 for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{S.prof.cu={...(S.prof.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf();render()});
 $('anno').addEventListener('change',render);
 $('fil').addEventListener('change',render);
@@ -58,8 +80,10 @@ function render(){
   else{$('fRimL').textContent='Risultato del 730';$('fRim').textContent='—';$('fCap').textContent='Inserisci il reddito o carica la CU per calcolare il risultato';$('fBar').style.width='0'}
   const sgn=v=>v>0.005?'Da pagare '+eur(v):v<-0.005?'A credito '+eur(-v):eur(0);
   const LR=[['Reddito complessivo',eur(L.rc)],L.ded?['Oneri deducibili','− '+eur(L.ded)]:null,['Reddito imponibile',eur(L.base)],['IRPEF lorda',eur(L.lorda)],
-    ['Detrazione lavoro dipendente','− '+eur(L.dLav),'sub'],L.dFam.tot?['Detrazioni familiari a carico','− '+eur(L.dFam.tot),'sub']:null,['Detrazioni per oneri (quadro E)','− '+eur(R.det),'sub'],L.altreDet?['Altre detrazioni','− '+eur(L.altreDet),'sub']:null,
+    ['Detrazione lavoro dipendente','− '+eur(L.dLav),'sub'],L.dFam.tot?['Detrazioni familiari a carico','− '+eur(L.dFam.tot),'sub']:null,['Detrazioni per oneri e bonus casa (quadro E)','− '+eur(R.det),'sub'],L.altreDet?['Altre detrazioni','− '+eur(L.altreDet),'sub']:null,
     ['IRPEF netta',eur(L.netta)],['Ritenute IRPEF (CU)','− '+eur(L.rit),'sub'],['Saldo IRPEF',sgn(L.irpefSaldo)],
+    (L.ti||L.tiErog)?['Trattamento integrativo spettante',eur(L.ti),'sub']:null,(L.ti||L.tiErog)?['Trattamento integrativo già ricevuto',eur(L.tiErog),'sub']:null,(L.ti||L.tiErog)?['Saldo trattamento integrativo',sgn(L.tiSaldo)]:null,
+    L.cedImp?['Cedolare secca dovuta',eur(L.cedImp),'sub']:null,L.cedImp?['Saldo cedolare secca',sgn(L.cedSaldo)]:null,L.cedAccNext?['Acconto cedolare anno dopo',eur(L.cedAccNext)]:null,
     ['Addizionale regionale dovuta',eur(L.regDov),'sub'],['Saldo addizionale regionale',sgn(L.regSaldo)],['Addizionale comunale dovuta',eur(L.comDov),'sub'],['Saldo addizionale comunale',sgn(L.comSaldo)],
     L.accIrpef?['Acconto IRPEF anno dopo',eur(L.accIrpef)+(L.acc1?' (luglio '+eur(L.acc1)+', novembre '+eur(L.acc2)+')':' (novembre)')]:null,L.accCom?['Acconto addizionale comunale',eur(L.accCom)]:null,
     ['Risultato del 730',L.risultato<=0?'Rimborso '+eur(-L.risultato):'Da pagare '+eur(L.risultato),'tot']].filter(Boolean);
@@ -108,12 +132,12 @@ $('undo').addEventListener('click',async()=>{if(!lastDel)return;const it=lastDel
 
 $('copy').addEventListener('click',async()=>{
   const L=M.liquida(S.items,S.prof,+$('anno').value),R=L.oneri;
-  const t=['Riepilogo 730, anno '+R.y+' (stima)',...R.rows.filter(x=>x.n).map(x=>`${x.c.n}: speso ${eur(x.spent)}, detrazione ${eur(x.det)}`),`Totale detrazioni: ${eur(R.det)}`,`IRPEF netta: ${eur(L.netta)}`,`Saldo IRPEF: ${eur(L.irpefSaldo)}`,`Saldo addizionale regionale: ${eur(L.regSaldo)}`,`Saldo addizionale comunale: ${eur(L.comSaldo)}`,`Acconti: ${eur(L.accIrpef+L.accCom)}`,`Risultato: ${L.risultato<=0?'rimborso '+eur(-L.risultato):'da pagare '+eur(L.risultato)}`,...L.warns].join('\n');
+  const t=['Riepilogo 730, anno '+R.y+' (stima)',...R.rows.filter(x=>x.n).map(x=>`${x.c.n}: speso ${eur(x.spent)}, detrazione ${eur(x.det)}`),`Totale detrazioni: ${eur(R.det)}`,`IRPEF netta: ${eur(L.netta)}`,`Saldo IRPEF: ${eur(L.irpefSaldo)}`,`Saldo addizionale regionale: ${eur(L.regSaldo)}`,`Saldo addizionale comunale: ${eur(L.comSaldo)}`,`Trattamento integrativo: ${eur(L.tiSaldo)}`,`Cedolare secca: ${eur(L.cedSaldo+L.cedAccNext)}`,`Acconti: ${eur(L.accIrpef+L.accCom)}`,`Risultato: ${L.risultato<=0?'rimborso '+eur(-L.risultato):'da pagare '+eur(L.risultato)}`,...L.warns].join('\n');
   try{await navigator.clipboard.writeText(t);toast('Riepilogo copiato',false)}catch(e){toast('Copia non consentita qui',false)}
 });
 
 /* ---------- documenti ---------- */
-const TIPI={CU:'Certificazione Unica',spesa:'Spesa',mutuo:'Certificazione mutuo',altro:'Altro'};
+const TIPI={CU:'Certificazione Unica',spesa:'Spesa',mutuo:'Certificazione mutuo',bonus_casa:'Bonus casa',altro:'Altro'};
 const busy={}; // id doc -> messaggio di avanzamento
 const files={}; // id doc -> File, solo in questa sessione
 function renderDocs(){
@@ -128,9 +152,11 @@ function renderDocs(){
       if(e.note)body+=`<p class="note" style="margin:4px 0">${esc(e.note)}</p>`;
       if(e.cu&&!d.cuApplied){const c=e.cu;const F=[['Datore',c.datore,0],['Reddito lavoro dipendente',c.reddito_lavoro_dipendente,1],['Giorni di lavoro',c.giorni_lavoro,2],['Ritenute IRPEF',c.ritenute_irpef,1],['Addizionale regionale',c.addizionale_regionale,1],['Addizionale comunale (acconto + saldo)',(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),1]];
         body+=`<div class="prop"><strong>Dati della CU</strong><table><tbody>${F.map(([l,v,t])=>`<tr><td>${esc(l)}</td><td class="n">${v===null||v===undefined||v===''?'—':t===1?esc(eur(num(v)||0)):esc(v)}</td></tr>`).join('')}</tbody></table><div class="row"><button data-cu="${esc(d.id)}">Usa questi dati nel profilo</button><button class="ghost" data-cux="${esc(d.id)}">Ignora</button></div></div>`}
+      const bc=(e.bonus_casa||[]);
+      if(bc.length&&!d.bcApplied)body+=`<div class="prop"><strong>Lavori per il bonus casa</strong><table><tbody>${bc.map(b=>`<tr><td>${esc((M.EDIL[b.tipo]||M.EDIL.altro).n)}${b.des?', '+esc(b.des):''}</td><td>${esc(b.anno??'')}</td><td class="n">${esc(eur(num(b.imp)||0))}</td></tr>`).join('')}</tbody></table><div class="row"><button data-bc="${esc(d.id)}">Aggiungi ai bonus casa</button></div></div>`;
       const sp=(e.spese||[]).filter((s,i)=>!(d.done||[]).includes(i));
       if(sp.length){body+=`<div class="prop"><strong>Spese trovate</strong> <span class="note">controlla e correggi prima di aggiungerle</span><div class="scroll"><table class="stack"><thead><tr><th></th><th>Categoria</th><th>Data</th><th>Descrizione</th><th>Per chi</th><th class="n">Importo</th></tr></thead><tbody>${(e.spese||[]).map((s,i)=>(d.done||[]).includes(i)?'':`<tr data-doc="${esc(d.id)}" data-i="${i}"><td><input type="checkbox" class="sel" checked aria-label="Includi" style="width:22px;min-height:22px"></td><td><select class="pc">${catOpts(C[s.cat]?s.cat:'san')}</select></td><td><input class="pd" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(s.data||'')?s.data:today())}"></td><td><input class="pe" value="${esc(s.des||'')}"></td><td><input class="pb" value="${esc(s.ben||'')}" list="persone"></td><td class="n"><input class="pi" type="number" step="0.01" min="0" value="${esc(num(s.imp)??'')}"></td></tr>`).join('')}</tbody></table></div><div class="row"><button data-add="${esc(d.id)}">Aggiungi le spese selezionate</button></div></div>`}
-      else if(!(e.cu&&!d.cuApplied))body+=`<p class="note">${(d.done||[]).length?'Dati già registrati.':'Nessuna spesa detraibile trovata.'}</p>`;
+      else if(!(e.cu&&!d.cuApplied)&&!(bc.length&&!d.bcApplied))body+=`<p class="note">${(d.done||[]).length?'Dati già registrati.':'Nessuna spesa detraibile trovata.'}</p>`;
     }else body=`<p class="note">Non ancora letto.</p>${files[d.id]?`<button class="link" data-read="${esc(d.id)}">Leggi con Claude</button>`:''}`;
     return `<div class="doc"><h3>${esc(d.name)} ${e&&e.tipo?`<span class="pill">${esc(TIPI[e.tipo]||e.tipo)}</span>`:''}</h3><div class="meta">Caricato il ${esc(new Date(d.ts||0).toLocaleDateString("it-IT"))}${open?` · <a href="${esc(d.url)}" target="_blank" rel="noopener">Apri</a>`:d.local?' · non archiviato online':''} · <button class="link" data-rm="${esc(d.id)}">Elimina</button></div>${body}</div>`;
   }).join('')||'<p class="note">Nessun documento caricato.</p>';
@@ -154,7 +180,7 @@ async function readDoc(d){
     busy[d.id]='Claude sta analizzando il documento…';renderDocs();
     const v=await M.docs.ask(d.name,rd);
     if(!v)throw new Error('Risposta non leggibile.');
-    d.estr={tipo:v.tipo,descrizione:v.descrizione,anno:v.anno,cu:v.cu||null,spese:Array.isArray(v.spese)?v.spese.slice(0,60):[],note:v.note};
+    d.estr={tipo:v.tipo,descrizione:v.descrizione,anno:v.anno,cu:v.cu||null,spese:Array.isArray(v.spese)?v.spese.slice(0,60):[],bonus_casa:Array.isArray(v.bonus_casa)?v.bonus_casa.slice(0,10):[],note:v.note};
     d.done=[];
   }catch(e){d.err=e&&e.code==='rate_limited'?'Troppe richieste: riprova tra qualche minuto.':(e&&e.code==='not_granted')?'Lettura automatica non autorizzata: puoi inserire i dati a mano.':'Lettura non riuscita: '+((e&&e.message)||e)}
   delete busy[d.id];await saveDoc(d);renderDocs();
@@ -166,13 +192,15 @@ const drop=$('drop');
 drop.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
 $('docList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
-  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm));if(!d)return;
+  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm||ds.bc));if(!d)return;
+  if(ds.bc){S.prof.edil=[...(S.prof.edil||[]),...(d.estr.bonus_casa||[]).map(b=>({tipo:M.EDIL[b.tipo]?b.tipo:'altro',des:b.des||'',anno:num(b.anno)||+$('anno').value,imp:num(b.imp)||0,pc:true,perc:'',rate:'',docId:d.id}))];
+    d.bcApplied=true;renderEd();saveProf();await saveDoc(d);renderDocs();render();toast('Interventi aggiunti ai bonus casa',false)}
   if(ds.read)readDoc(d);
   if(ds.cux){d.cuApplied=true;await saveDoc(d);renderDocs()}
   if(ds.cu){const c=d.estr.cu||{};const p=S.prof;
     if(num(c.reddito_lavoro_dipendente)!==null)p.red=Math.round(num(c.reddito_lavoro_dipendente));
     if(num(c.giorni_lavoro)!==null)p.gg=num(c.giorni_lavoro);
-    p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),docId:d.id};
+    p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),ti_erogato:num(c.trattamento_integrativo_erogato),docId:d.id};
     d.cuApplied=true;fillProf();saveProf();await saveDoc(d);renderDocs();render();toast('Profilo aggiornato con i dati della CU',false)}
   if(ds.add){const rows=[...$('docList').querySelectorAll(`tr[data-doc="${CSS.escape(d.id)}"]`)];const done=new Set(d.done||[]);let n=0;
     for(const tr of rows){if(!tr.querySelector('.sel').checked)continue;const imp=parseFloat(tr.querySelector('.pi').value);if(!(imp>0))continue;const i=+tr.dataset.i;const s=d.estr.spese[i]||{};

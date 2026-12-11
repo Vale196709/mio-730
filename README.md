@@ -21,4 +21,6 @@ Detrazioni al 19% con franchigia (129,11 €), massimali per categoria e per per
 
 Liquidazione completa: familiari a carico (art. 12 TUIR, regole dal 2025), addizionali regionali a scaglioni e comunali con esenzione, acconti IRPEF (100% oltre 51,65 €, 40/60 oltre 257,52 €) e comunale (30%), risultato finale a credito o a debito.
 
-Prossimi passi: trattamento integrativo, oneri al 26/30/35%, bonus edilizi a rate dettagliati, cedolare secca, crediti ed eccedenze dell'anno precedente.
+Inoltre: donazioni al 26/30/35%, bonus casa a rate (ristrutturazione, ecobonus, mobili, barriere, sismabonus, superbonus), trattamento integrativo con conguaglio sul punto 391 della CU, cedolare secca con acconto.
+
+Prossimi passi: crediti d'imposta, eccedenze della dichiarazione precedente, 730 congiunto.

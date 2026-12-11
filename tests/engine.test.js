@@ -43,3 +43,21 @@ console.log('Tutti i test superati');
   near(L.comDov, 40000 * .009, 'Roma 0,9%');
   console.log('Lazio/Roma: test superati');
 }
+{
+  // donazioni ETS al 30%
+  near(M.compute([{ cat: 'ets', imp: 100, data: '2026-02-01', tra: true }], { red: 30000 }, 2026).det, 30, 'ETS 30%');
+  // partiti: sotto 30 € niente
+  near(M.compute([{ cat: 'par', imp: 20, data: '2026-02-01', tra: true }], { red: 30000 }, 2026).det, 0, 'partiti minimo 30');
+  // bonus casa: ristrutturazione 2025 prima casa 20.000 → 50% in 10 rate = 1.000 nel 2026
+  const ed = [{ tipo: 'ristr', anno: 2025, imp: 20000, pc: true }];
+  near(M.compute([], { red: 30000, edil: ed }, 2026).det, 1000, 'rata ristrutturazione');
+  near(M.compute([], { red: 30000, edil: ed }, 2035).det, 0, 'rate finite');
+  near(M.compute([], { red: 30000, edil: [{ tipo: 'ristr', anno: 2026, imp: 20000, pc: false }] }, 2026).det, 720, 'seconda casa 36%');
+  // trattamento integrativo sotto 15.000
+  const L = M.liquida([], { red: 14000, gg: 365, cu: { ritenute_irpef: 1300, ti_erogato: 1200 } }, 2026);
+  near(L.ti, 1200, 'TI spettante'); near(L.tiSaldo, 0, 'TI già erogato');
+  // cedolare secca
+  const C = M.liquida([], { red: 30000, gg: 365, ced21: 6000, cedAcc: 1000, cu: { ritenute_irpef: 5000 } }, 2026);
+  near(C.cedImp, 1260, 'cedolare 21%'); near(C.cedSaldo, 260, 'saldo cedolare'); near(C.cedAccNext, 1260, 'acconto cedolare');
+  console.log('Bonus casa, TI, cedolare: test superati');
+}

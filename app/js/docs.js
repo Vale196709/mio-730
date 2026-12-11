@@ -35,11 +35,11 @@ D.prompt=function(name,text){
   const cats=M.CATS.map(c=>c.k+' = '+c.n).join('; ');
   return `Sei un assistente fiscale italiano. Analizza il documento allegato (file "${name}") per la dichiarazione dei redditi 730 di un lavoratore dipendente.
 Rispondi SOLO con un oggetto JSON, senza testo attorno, con questa forma:
-{"tipo":"CU"|"spesa"|"mutuo"|"altro","descrizione":"breve descrizione del documento","anno":numero o null,
- "cu":null oppure {"datore":"", "reddito_lavoro_dipendente":numero (punto 1 o 2 della CU), "giorni_lavoro":numero (punto 6 o 7), "ritenute_irpef":numero (punto 21), "addizionale_regionale":numero (punto 22), "acconto_addizionale_comunale":numero (punto 26), "saldo_addizionale_comunale":numero (punto 27), "acconto_addizionale_comunale_anno_successivo":numero (punto 29), "oneri_19_nel_cu":numero o null},
+{"tipo":"CU"|"spesa"|"mutuo"|"bonus_casa"|"altro","descrizione":"breve descrizione del documento","anno":numero o null,
+ "cu":null oppure {"datore":"", "reddito_lavoro_dipendente":numero (punto 1 o 2 della CU), "giorni_lavoro":numero (punto 6 o 7), "ritenute_irpef":numero (punto 21), "addizionale_regionale":numero (punto 22), "acconto_addizionale_comunale":numero (punto 26), "saldo_addizionale_comunale":numero (punto 27), "acconto_addizionale_comunale_anno_successivo":numero (punto 29), "trattamento_integrativo_erogato":numero (punto 391), "oneri_19_nel_cu":numero o null},
  "spese":[{"cat":"codice categoria","imp":numero in euro,"data":"AAAA-MM-GG","des":"descrizione breve","ben":"intestatario o beneficiario se indicato, altrimenti vuoto","tra":true se pagato con carta/bancomat/bonifico o non indicato, false se risulta in contanti}],
  "note":"dubbi o avvertenze, in italiano, brevi"}
-Codici categoria ammessi: ${cats}. Per una certificazione interessi del mutuo usa tipo "mutuo" e una spesa "mut" con gli interessi pagati. Per scontrini di farmacia usa "san". Se una voce non è detraibile non includerla. Importi con il punto decimale, senza simbolo dell'euro. Se un dato manca usa null.
+Codici categoria ammessi: ${cats}. Per una certificazione interessi del mutuo usa tipo "mutuo" e una spesa "mut" con gli interessi pagati. Per scontrini di farmacia usa "san". Per ricevute di donazioni usa "onl" (ONLUS), "par" (partiti), "ets" (enti del Terzo settore, APS) o "odv" (organizzazioni di volontariato). Per fatture di lavori edilizi, ecobonus o acquisto mobili usa tipo "bonus_casa" e aggiungi "bonus_casa":[{"tipo":"ristr"|"eco"|"mob"|"barr"|"sism"|"sup"|"altro","imp":numero,"anno":numero,"des":""}] senza inserirle in "spese". Se una voce non è detraibile non includerla. Importi con il punto decimale, senza simbolo dell'euro. Se un dato manca usa null.
 ${text?'\nTESTO ESTRATTO DAL DOCUMENTO:\n'+text:'\nIl documento è nelle immagini allegate.'}`;
 };
 let sampleP=null;
