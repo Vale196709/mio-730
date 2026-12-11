@@ -17,3 +17,13 @@ M730.CATS = [
 ];
 M730.C = Object.fromEntries(M730.CATS.map(c=>[c.k,c]));
 M730.IRPEF = { 2025:[[28000,.23],[50000,.35],[Infinity,.43]], 2026:[[28000,.23],[50000,.33],[Infinity,.43]] };
+/* Addizionali preimpostate per regione e comune.
+   Lazio: 1,73% fino a 15.000, 3,33% oltre; se l'imponibile non supera 28.000 si applica 1,73% su tutto;
+   detrazione di 60 € tra 28.000 e 35.000 (2025) o 30.000 (2026). Fonti: Regione Lazio, L.R. 20/2025.
+   Roma: 0,9% con esenzione fino a 14.000 (delibera 186/2024); 2026 non ancora pubblicato dal MEF: si assume invariato. */
+M730.ADD_PRESETS = {
+  'lazio-roma': { nome:'Lazio, Roma',
+    2025:{ reg:[[15000,1.73],['',3.33]], flatFino:28000, detr:[28000,35000,60], com:0.9, esenz:14000 },
+    2026:{ reg:[[15000,1.73],['',3.33]], flatFino:28000, detr:[28000,30000,60], com:0.9, esenz:14000, nota:'Aliquota comunale di Roma per il 2026 non ancora pubblicata dal MEF: uso quella del 2025 (0,9%).' }
+  }
+};

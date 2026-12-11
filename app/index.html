@@ -95,11 +95,15 @@
   <section id="addizionali">
     <h2>Addizionali</h2>
     <p class="note">Aliquote della tua regione e del tuo comune di residenza (le trovi sul sito del Dipartimento delle Finanze o del comune). Regionale: indica gli scaglioni; lascia vuoto "fino a" nell'ultimo.</p>
+    <div style="max-width:360px;margin-bottom:12px"><label for="apreset">Residenza</label><select id="apreset"></select></div>
+    <p class="note" id="presetNote"></p>
+    <div id="addManual">
     <div class="grid" id="regRows"></div>
     <div class="grid" style="margin-top:12px">
       <div><label for="acom">Aliquota comunale (%)</label><input id="acom" data-add="com" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
       <div><label for="aesenz">Esenzione comunale fino a (€)</label><input id="aesenz" data-add="esenz" type="number" min="0" step="1" inputmode="decimal"></div>
       <div><label for="anext">Aliquota comunale anno dopo (%)</label><input id="anext" data-add="comNext" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
+    </div>
     </div>
   </section>
 </div>

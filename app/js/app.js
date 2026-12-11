@@ -21,7 +21,12 @@ if(new Date().getFullYear()<2026)$('anno').value='2025';
 
 const NUMS=['red','gg','altri','ded','altreDet'];
 $('regRows').innerHTML=[0,1,2,3].map(i=>`<div><label for="rl${i}">Scaglione ${i+1}: fino a (€)</label><input id="rl${i}" data-reg="${i},0" type="number" min="0" step="1" inputmode="decimal" placeholder="${i?'':'15000'}"></div><div><label for="ra${i}">Aliquota (%)</label><input id="ra${i}" data-reg="${i},1" type="number" min="0" max="5" step="0.01" inputmode="decimal" placeholder="${i?'':'1,23'}"></div>`).join('');
-function fillProf(){const p=S.prof;for(const id of NUMS)$(id).value=p[id]??'';if(!p.gg&&p.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;
+$('apreset').innerHTML=Object.entries(M.ADD_PRESETS||{}).map(([k,v])=>`<option value="${esc(k)}">${esc(v.nome)}: aliquote preimpostate</option>`).join('')+'<option value="">Altra residenza: inserisco io le aliquote</option>';
+const presetOf=()=>{const v=(S.prof.add||{}).preset;return v===undefined?'lazio-roma':v};
+function showPreset(){const k=presetOf();$('apreset').value=k;$('addManual').hidden=!!k;const pr=k&&M.ADD_PRESETS[k];
+  $('presetNote').textContent=pr?'Regionale: 1,73% fino a 15.000 € e 3,33% oltre, ma 1,73% su tutto se l\'imponibile non supera 28.000 €; 60 € di detrazione appena sopra. Comunale: 0,9% con esenzione fino a 14.000 €.':''}
+$('apreset').addEventListener('change',()=>{S.prof.add={...(S.prof.add||{}),preset:$('apreset').value};showPreset();saveProf();render()});
+function fillProf(){showPreset();const p=S.prof;for(const id of NUMS)$(id).value=p[id]??'';if(!p.gg&&p.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;
   for(const el of document.querySelectorAll('[data-cu]'))el.value=(p.cu||{})[el.dataset.cu]??'';
   const ad=p.add||{};for(const el of document.querySelectorAll('[data-add]'))el.value=ad[el.dataset.add]??'';
   for(const el of document.querySelectorAll('[data-reg]')){const [i,j]=el.dataset.reg.split(',').map(Number);el.value=((ad.reg||[])[i]||[])[j]??''}

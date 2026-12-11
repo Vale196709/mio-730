@@ -62,8 +62,11 @@ M.detFam=function(r,fam){
   out.tot=out.coniuge+out.figli+out.altri;return out;
 };
 /* Addizionale regionale a scaglioni: [[fino a, aliquota %], ...] */
-M.addReg=function(base,sc){let t=0,prev=0;const list=(sc||[]).filter(s=>+s[1]>0).map(s=>[s[0]===''||s[0]==null?Infinity:+s[0],+s[1]]).sort((a,b)=>a[0]-b[0]);
-  for(const [lim,a] of list){if(base>prev)t+=(Math.min(base,lim)-prev)*a/100;prev=lim}return t};
+M.addReg=function(base,sc,o){o=o||{};
+  if(o.flatFino&&base<=o.flatFino){const first=(sc||[]).find(s=>+s[1]>0);return first?base*(+first[1])/100:0}
+  let t=0,prev=0;const list=(sc||[]).filter(s=>+s[1]>0).map(s=>[s[0]===''||s[0]==null?Infinity:+s[0],+s[1]]).sort((a,b)=>a[0]-b[0]);
+  for(const [lim,a] of list){if(base>prev)t+=(Math.min(base,lim)-prev)*a/100;prev=lim}
+  if(o.detr&&base>o.detr[0]&&base<=o.detr[1])t-=o.detr[2];return Math.max(0,t)};
 M.addCom=function(base,aliq,esenz){if(!(+aliq>0))return 0;if(+esenz>0&&base<=+esenz)return 0;return base*(+aliq)/100};
 M.liquida=function(items,prof,y){
   const fam=prof.fam||[];
@@ -83,8 +86,11 @@ M.liquida=function(items,prof,y){
   const rit=+cu.ritenute_irpef||0;
   const irpefSaldo=netta-rit;                  // >0 debito, <0 credito
   const dovuteAdd=netta>0;                     // addizionali dovute solo se c'è IRPEF netta
-  const ad=prof.add||{};
-  const regDov=dovuteAdd?M.addReg(base,ad.reg):0;
+  const ad0=prof.add||{}, pk=ad0.preset===undefined?(prof.defPreset||''):ad0.preset, pr=pk&&M.ADD_PRESETS&&M.ADD_PRESETS[pk];
+  const pY=pr&&(pr[y]||pr[Math.max(...Object.keys(pr).filter(k=>/^\d+$/.test(k)).map(Number))]);
+  const pN=pr&&(pr[y+1]||pY);
+  const ad=pY?{...pY,comNext:pN.com}:ad0;
+  const regDov=dovuteAdd?M.addReg(base,ad.reg,ad):0;
   const comDov=dovuteAdd?M.addCom(base,ad.com,ad.esenz):0;
   const regSaldo=regDov-(+cu.addizionale_regionale||0);
   const comSaldo=comDov-(+cu.addizionale_comunale||0);
@@ -97,6 +103,7 @@ M.liquida=function(items,prof,y){
   const warns=[...oneri.warns,...dFam.note];
   if(perse>0.5)warns.push('Detrazioni oltre l\'imposta: '+M.eur(perse)+' non possono essere recuperati (incapienza).');
   if(!rit&&redLav)warns.push('Mancano le ritenute IRPEF della CU (punto 21): senza di esse il risultato non è attendibile.');
+  if(pY&&pY.nota)warns.push(pY.nota);
   if(!(ad.reg||[]).some(s=>+s[1]>0)&&dovuteAdd)warns.push('Imposta l\'aliquota dell\'addizionale regionale della tua regione.');
   return {y,rc,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
 };

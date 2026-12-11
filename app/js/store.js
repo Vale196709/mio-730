@@ -2,7 +2,7 @@
 window.M730 = window.M730 || {};
 (function(M){
 const LK='mio730';
-const S=M.store={mode:'none',db:null,cp:'',items:[],docs:[],prof:{red:'',fig:0,dis:false,mpre:true,gg:365,pre:{},cu:{}}};
+const S=M.store={mode:'none',db:null,cp:'',items:[],docs:[],prof:{red:'',fig:0,dis:false,mpre:true,gg:365,pre:{},cu:{},defPreset:'lazio-roma'}};
 const lsSave=()=>{try{localStorage.setItem(LK,JSON.stringify({items:S.items,docs:S.docs,prof:S.prof}))}catch(e){}};
 S.put=async function(o){if(S.mode==='db')await S.db.doc(S.cp+'/'+o.id).set(o);else lsSave()};
 S.del=async function(id){if(S.mode==='db')await S.db.doc(S.cp+'/'+id).delete();else lsSave()};

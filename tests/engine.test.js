@@ -33,3 +33,13 @@ console.log('Tutti i test superati');
   near(L.comSaldo, 0, 'saldo comunale');
   console.log('Liquidazione: test superati');
 }
+{
+  const o = M730.ADD_PRESETS['lazio-roma'][2026];
+  near(M.addReg(25000, o.reg, o), 25000 * .0173, 'Lazio sotto 28.000: 1,73% su tutto');
+  near(M.addReg(29000, o.reg, o), 15000 * .0173 + 14000 * .0333 - 60, 'Lazio 28-30k: scaglioni meno 60');
+  near(M.addReg(40000, o.reg, o), 15000 * .0173 + 25000 * .0333, 'Lazio oltre 30k');
+  near(M.addCom(13000, o.com, o.esenz), 0, 'Roma esente fino a 14.000');
+  const L = M.liquida([], { red: 40000, gg: 365, cu: { ritenute_irpef: 9000 }, add: { preset: 'lazio-roma' } }, 2026);
+  near(L.comDov, 40000 * .009, 'Roma 0,9%');
+  console.log('Lazio/Roma: test superati');
+}
