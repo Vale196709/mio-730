@@ -8,6 +8,10 @@ const uid=p=>(p||'s')+Date.now().toString(36)+Math.random().toString(36).slice(2
 const num=v=>{if(v===null||v===undefined||v==='')return null;if(typeof v==='number')return isFinite(v)?v:null;let t=String(v).trim().replace(/[€\s]/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:null};
 const fmtD=d=>(d||'').split('-').reverse().join('/');
 let editId=null, lastDel=null;
+const YK=M.YK;
+const Yof=y=>{S.prof.y=S.prof.y||{};return S.prof.y[y]=S.prof.y[y]||{}};
+const Y=()=>Yof($('anno').value);
+function migrate(){const p=S.prof;if(YK.some(k=>p[k]!==undefined&&p[k]!==''&&!(k==='gg'&&+p[k]===365)&&!(k==='cu'&&!Object.keys(p[k]||{}).length))){const b=Yof($('anno').value);for(const k of YK){if(p[k]!==undefined&&b[k]===undefined)b[k]=p[k]}}for(const k of YK)delete p[k]}
 const status=t=>{$('status').textContent=t};
 const catOpts=sel=>CATS.map(c=>`<option value="${c.k}"${c.k===sel?' selected':''}>${esc(c.n)}</option>`).join('');
 
@@ -26,8 +30,8 @@ const presetOf=()=>{const v=(S.prof.add||{}).preset;return v===undefined?'lazio-
 function showPreset(){const k=presetOf();$('apreset').value=k;$('addManual').hidden=!!k;const pr=k&&M.ADD_PRESETS[k];
   $('presetNote').textContent=pr?'Regionale: 1,73% fino a 15.000 € e 3,33% oltre, ma 1,73% su tutto se l\'imponibile non supera 28.000 €; 60 € di detrazione appena sopra. Comunale: 0,9% con esenzione fino a 14.000 €.':''}
 $('apreset').addEventListener('change',()=>{S.prof.add={...(S.prof.add||{}),preset:$('apreset').value};showPreset();saveProf();render()});
-function fillProf(){showPreset();const p=S.prof;for(const id of NUMS)$(id).value=p[id]??'';if(!p.gg&&p.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;$('mut2021').checked=!!p.mut2021;
-  for(const el of document.querySelectorAll('[data-cu]'))el.value=(p.cu||{})[el.dataset.cu]??'';
+function fillProf(){showPreset();const p=S.prof,yb=Y();for(const id of NUMS)$(id).value=yb[id]??'';if(!yb.gg&&yb.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;$('mut2021').checked=!!p.mut2021;
+  for(const el of document.querySelectorAll('[data-cu]'))el.value=(yb.cu||{})[el.dataset.cu]??'';
   const ad=p.add||{};for(const el of document.querySelectorAll('[data-add]'))el.value=ad[el.dataset.add]??'';
   for(const el of document.querySelectorAll('[data-reg]')){const [i,j]=el.dataset.reg.split(',').map(Number);el.value=((ad.reg||[])[i]||[])[j]??''}
   renderFam();renderEd()}
@@ -43,7 +47,7 @@ $('famList').addEventListener('input',famEdit);$('famList').addEventListener('ch
 for(const el of document.querySelectorAll('[data-add]'))el.addEventListener('input',()=>{S.prof.add={...(S.prof.add||{}),[el.dataset.add]:num(el.value)};saveProf();render()});
 for(const el of document.querySelectorAll('[data-reg]'))el.addEventListener('input',()=>{const [i,j]=el.dataset.reg.split(',').map(Number);const ad={...(S.prof.add||{})};const reg=[0,1,2,3].map(k=>[...((ad.reg||[])[k]||['',''])]);reg[i][j]=el.value===''?'':num(el.value);ad.reg=reg;S.prof.add=ad;saveProf();render()});
 const saveProf=()=>S.saveProf(()=>status('Errore nel salvataggio del profilo'));
-for(const id of NUMS)$(id).addEventListener('input',()=>{S.prof[id]=$(id).value===''?'':+$(id).value;saveProf();render()});
+for(const id of NUMS)$(id).addEventListener('input',()=>{Y()[id]=$(id).value===''?'':+$(id).value;saveProf();render()});
 $('mpre').addEventListener('change',()=>{S.prof.mpre=$('mpre').checked;saveProf();render()});
 $('mut2021').addEventListener('change',()=>{S.prof.mut2021=$('mut2021').checked;saveProf();render()});
 /* bonus casa */
@@ -67,8 +71,8 @@ const edEdit=ev=>{const el=ev.target;const tr=el.closest('[data-ed]');if(!tr||!e
   tr.querySelector('[data-rata]').textContent=eur(edRata(e));const pi=tr.querySelector('[data-k="perc"]');pi.placeholder=edPercDef(e);
   if(ev.type==='change'&&(k==='tipo'))renderEd();saveProf();render()};
 $('edList').addEventListener('input',edEdit);$('edList').addEventListener('change',edEdit);
-for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{S.prof.cu={...(S.prof.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf();render()});
-$('anno').addEventListener('change',render);
+for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{const yb=Y();yb.cu={...(yb.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf();render()});
+$('anno').addEventListener('change',()=>{fillProf();render()});
 $('fil').addEventListener('change',render);
 $('q').addEventListener('input',render);
 
@@ -137,7 +141,30 @@ $('copy').addEventListener('click',async()=>{
 });
 
 /* ---------- documenti ---------- */
-const TIPI={CU:'Certificazione Unica',spesa:'Spesa',mutuo:'Certificazione mutuo',bonus_casa:'Bonus casa',altro:'Altro'};
+const TIPI={CU:'Certificazione Unica',precompilato:'730 precompilato',spesa:'Spesa',mutuo:'Certificazione mutuo',bonus_casa:'Bonus casa',altro:'Altro'};
+function prePanel(d){const P=d.estr.precompilato||{},ya=+P.anno_redditi||+d.estr.anno||0,Lq=P.liquidazione||{};
+  let h=`<div class="prop"><strong>730 precompilato, redditi ${esc(ya||'?')}</strong>`;
+  if(!d.preApplied)h+=`<p class="note" style="margin:4px 0">Importa redditi e ritenute, familiari, spese del quadro E, bonus casa in corso e cedolare secca come base per l'anno ${esc(ya)}. Gli importi del quadro E vanno anche nel confronto con il precompilato.</p><div class="row"><button data-pre="${esc(d.id)}">Importa come base</button></div>`;
+  else h+='<p class="note" style="margin:4px 0">Dati importati.</p>';
+  if(ya&&Object.keys(Lq).length){const L=M.liquida(S.items,S.prof,ya);
+    const V=[['Reddito complessivo',Lq.reddito_complessivo,L.rc],['IRPEF lorda',Lq.irpef_lorda,L.lorda],['Detrazione lavoro',Lq.det_lavoro,L.dLav],['Detrazioni familiari',Lq.det_familiari,L.dFam.tot],['Detrazioni oneri',Lq.det_oneri,L.oneri.det+L.altreDet],['IRPEF netta',Lq.irpef_netta,L.netta],['Addizionale regionale',Lq.addizionale_regionale_dovuta,L.regDov],['Addizionale comunale',Lq.addizionale_comunale_dovuta,L.comDov],['Risultato (+ debito, − credito)',Lq.risultato,L.risultato]];
+    h+=`<p style="margin:10px 0 4px"><strong>Verifica del calcolo</strong> <span class="note">Agenzia delle Entrate e app, anno ${esc(ya)}</span></p><div class="scroll"><table><thead><tr><th>Voce</th><th class="n">Agenzia</th><th class="n">App</th><th class="n">Diff.</th></tr></thead><tbody>${V.map(([l,a,b])=>{const n=num(a);const df=n===null?null:b-n;return `<tr><td>${esc(l)}</td><td class="n">${n===null?'—':esc(eur(n))}</td><td class="n">${esc(eur(b))}</td><td class="n ${df!==null&&Math.abs(df)>1?'neg':''}">${df===null?'':esc(eur(df))}</td></tr>`}).join('')}</tbody></table></div>`}
+  return h+'</div>'}
+async function importPre(d){const P=d.estr.precompilato||{},ya=+P.anno_redditi||+d.estr.anno;if(!ya)return toast('Anno dei redditi non riconosciuto',false);
+  const yb=Yof(ya),c=P.quadro_c||{};
+  if(num(c.reddito_lavoro_dipendente)!==null)yb.red=Math.round(num(c.reddito_lavoro_dipendente));
+  if(num(c.giorni_lavoro)!==null)yb.gg=num(c.giorni_lavoro);
+  if(num(P.altri_redditi))yb.altri=num(P.altri_redditi);if(num(P.oneri_deducibili))yb.ded=num(P.oneri_deducibili);
+  yb.cu={...(yb.cu||{}),ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:num(c.addizionale_comunale),acconto_comunale_succ:num(c.acconto_comunale_succ),ti_erogato:num(c.ti_erogato),docId:d.id};
+  const ce=P.cedolare||{};if(num(ce.canoni_21))yb.ced21=num(ce.canoni_21);if(num(ce.canoni_10))yb.ced10=num(ce.canoni_10);if(num(ce.acconti_versati))yb.cedAcc=num(ce.acconti_versati);
+  const fam=(P.familiari||[]).filter(f=>['coniuge','figlio','altro'].includes(f.tipo));
+  if(fam.length&&!(S.prof.fam||[]).length)S.prof.fam=fam.map(f=>({tipo:f.tipo,nome:f.nome||'',eta:num(f.eta),mesi:num(f.mesi)??12,perc:num(f.perc)||100}));
+  const ed=S.prof.edil||[];for(const b of (P.bonus_casa||[])){const it={tipo:M.EDIL[b.tipo]?b.tipo:'altro',des:b.des||'',anno:num(b.anno),imp:num(b.imp)||0,pc:true,perc:num(b.perc)??'',rate:num(b.rate)??'',docId:d.id};
+    if(!ed.some(x=>x.tipo===it.tipo&&+x.anno===+it.anno&&Math.abs((+x.imp||0)-it.imp)<1))ed.push(it)}S.prof.edil=ed;
+  const pre={};for(const o of (P.oneri||[])){if(!C[o.cat])continue;pre[o.cat]=((+pre[o.cat]||0)+(num(o.imp)||0)).toFixed(2)}
+  S.prof.pre={...(S.prof.pre||{}),[ya]:{...((S.prof.pre||{})[ya]||{}),...pre}};
+  let n=0;for(const [i,o] of (P.oneri||[]).entries()){const v=num(o.imp);if(!C[o.cat]||!(v>0))continue;await addSpesa({kind:'spesa',id:uid(),cat:o.cat,imp:v,data:ya+'-12-31',ben:C[o.cat].per?'Rigo '+(i+1):'',des:'Dal 730 precompilato',tra:true,docId:d.id,ts:Date.now()});n++}
+  d.preApplied=true;$('anno').value=String(ya);fillProf();saveProf();await saveDoc(d);renderDocs();render();toast('Precompilato importato per il '+ya+(n?' ('+n+' voci di spesa)':''),false)}
 const busy={}; // id doc -> messaggio di avanzamento
 const files={}; // id doc -> File, solo in questa sessione
 function renderDocs(){
@@ -152,11 +179,12 @@ function renderDocs(){
       if(e.note)body+=`<p class="note" style="margin:4px 0">${esc(e.note)}</p>`;
       if(e.cu&&!d.cuApplied){const c=e.cu;const F=[['Datore',c.datore,0],['Reddito lavoro dipendente',c.reddito_lavoro_dipendente,1],['Giorni di lavoro',c.giorni_lavoro,2],['Ritenute IRPEF',c.ritenute_irpef,1],['Addizionale regionale',c.addizionale_regionale,1],['Addizionale comunale (acconto + saldo)',(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),1]];
         body+=`<div class="prop"><strong>Dati della CU</strong><table><tbody>${F.map(([l,v,t])=>`<tr><td>${esc(l)}</td><td class="n">${v===null||v===undefined||v===''?'—':t===1?esc(eur(num(v)||0)):esc(v)}</td></tr>`).join('')}</tbody></table><div class="row"><button data-cu="${esc(d.id)}">Usa questi dati nel profilo</button><button class="ghost" data-cux="${esc(d.id)}">Ignora</button></div></div>`}
+      if(e.precompilato)body+=prePanel(d);
       const bc=(e.bonus_casa||[]);
       if(bc.length&&!d.bcApplied)body+=`<div class="prop"><strong>Lavori per il bonus casa</strong><table><tbody>${bc.map(b=>`<tr><td>${esc((M.EDIL[b.tipo]||M.EDIL.altro).n)}${b.des?', '+esc(b.des):''}</td><td>${esc(b.anno??'')}</td><td class="n">${esc(eur(num(b.imp)||0))}</td></tr>`).join('')}</tbody></table><div class="row"><button data-bc="${esc(d.id)}">Aggiungi ai bonus casa</button></div></div>`;
       const sp=(e.spese||[]).filter((s,i)=>!(d.done||[]).includes(i));
       if(sp.length){body+=`<div class="prop"><strong>Spese trovate</strong> <span class="note">controlla e correggi prima di aggiungerle</span><div class="scroll"><table class="stack"><thead><tr><th></th><th>Categoria</th><th>Data</th><th>Descrizione</th><th>Per chi</th><th class="n">Importo</th></tr></thead><tbody>${(e.spese||[]).map((s,i)=>(d.done||[]).includes(i)?'':`<tr data-doc="${esc(d.id)}" data-i="${i}"><td><input type="checkbox" class="sel" checked aria-label="Includi" style="width:22px;min-height:22px"></td><td><select class="pc">${catOpts(C[s.cat]?s.cat:'san')}</select></td><td><input class="pd" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(s.data||'')?s.data:today())}"></td><td><input class="pe" value="${esc(s.des||'')}"></td><td><input class="pb" value="${esc(s.ben||'')}" list="persone"></td><td class="n"><input class="pi" type="number" step="0.01" min="0" value="${esc(num(s.imp)??'')}"></td></tr>`).join('')}</tbody></table></div><div class="row"><button data-add="${esc(d.id)}">Aggiungi le spese selezionate</button></div></div>`}
-      else if(!(e.cu&&!d.cuApplied)&&!(bc.length&&!d.bcApplied))body+=`<p class="note">${(d.done||[]).length?'Dati già registrati.':'Nessuna spesa detraibile trovata.'}</p>`;
+      else if(!e.precompilato&&!(e.cu&&!d.cuApplied)&&!(bc.length&&!d.bcApplied))body+=`<p class="note">${(d.done||[]).length?'Dati già registrati.':'Nessuna spesa detraibile trovata.'}</p>`;
     }else body=`<p class="note">Non ancora letto.</p>${files[d.id]?`<button class="link" data-read="${esc(d.id)}">Leggi con Claude</button>`:''}`;
     return `<div class="doc"><h3>${esc(d.name)} ${e&&e.tipo?`<span class="pill">${esc(TIPI[e.tipo]||e.tipo)}</span>`:''}</h3><div class="meta">Caricato il ${esc(new Date(d.ts||0).toLocaleDateString("it-IT"))}${open?` · <a href="${esc(d.url)}" target="_blank" rel="noopener">Apri</a>`:d.local?' · non archiviato online':''} · <button class="link" data-rm="${esc(d.id)}">Elimina</button></div>${body}</div>`;
   }).join('')||'<p class="note">Nessun documento caricato.</p>';
@@ -180,7 +208,7 @@ async function readDoc(d){
     busy[d.id]='Claude sta analizzando il documento…';renderDocs();
     const v=await M.docs.ask(d.name,rd);
     if(!v)throw new Error('Risposta non leggibile.');
-    d.estr={tipo:v.tipo,descrizione:v.descrizione,anno:v.anno,cu:v.cu||null,spese:Array.isArray(v.spese)?v.spese.slice(0,60):[],bonus_casa:Array.isArray(v.bonus_casa)?v.bonus_casa.slice(0,10):[],note:v.note};
+    d.estr={precompilato:v.precompilato||null,tipo:v.tipo,descrizione:v.descrizione,anno:v.anno,cu:v.cu||null,spese:Array.isArray(v.spese)?v.spese.slice(0,60):[],bonus_casa:Array.isArray(v.bonus_casa)?v.bonus_casa.slice(0,10):[],note:v.note};
     d.done=[];
   }catch(e){d.err=e&&e.code==='rate_limited'?'Troppe richieste: riprova tra qualche minuto.':(e&&e.code==='not_granted')?'Lettura automatica non autorizzata: puoi inserire i dati a mano.':'Lettura non riuscita: '+((e&&e.message)||e)}
   delete busy[d.id];await saveDoc(d);renderDocs();
@@ -192,16 +220,17 @@ const drop=$('drop');
 drop.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
 $('docList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
-  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm||ds.bc));if(!d)return;
+  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm||ds.bc||ds.pre));if(!d)return;
+  if(ds.pre)await importPre(d);
   if(ds.bc){S.prof.edil=[...(S.prof.edil||[]),...(d.estr.bonus_casa||[]).map(b=>({tipo:M.EDIL[b.tipo]?b.tipo:'altro',des:b.des||'',anno:num(b.anno)||+$('anno').value,imp:num(b.imp)||0,pc:true,perc:'',rate:'',docId:d.id}))];
     d.bcApplied=true;renderEd();saveProf();await saveDoc(d);renderDocs();render();toast('Interventi aggiunti ai bonus casa',false)}
   if(ds.read)readDoc(d);
   if(ds.cux){d.cuApplied=true;await saveDoc(d);renderDocs()}
-  if(ds.cu){const c=d.estr.cu||{};const p=S.prof;
+  if(ds.cu){const c=d.estr.cu||{};const ya=+d.estr.anno;if(ya===2025||ya===2026)$('anno').value=String(ya);const p=Y();
     if(num(c.reddito_lavoro_dipendente)!==null)p.red=Math.round(num(c.reddito_lavoro_dipendente));
     if(num(c.giorni_lavoro)!==null)p.gg=num(c.giorni_lavoro);
     p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),ti_erogato:num(c.trattamento_integrativo_erogato),docId:d.id};
-    d.cuApplied=true;fillProf();saveProf();await saveDoc(d);renderDocs();render();toast('Profilo aggiornato con i dati della CU',false)}
+    d.cuApplied=true;fillProf();saveProf();await saveDoc(d);renderDocs();render();toast('Dati della CU salvati per l\'anno '+$('anno').value,false)}
   if(ds.add){const rows=[...$('docList').querySelectorAll(`tr[data-doc="${CSS.escape(d.id)}"]`)];const done=new Set(d.done||[]);let n=0;
     for(const tr of rows){if(!tr.querySelector('.sel').checked)continue;const imp=parseFloat(tr.querySelector('.pi').value);if(!(imp>0))continue;const i=+tr.dataset.i;const s=d.estr.spese[i]||{};
       await addSpesa({kind:'spesa',id:uid(),cat:tr.querySelector('.pc').value,imp,data:tr.querySelector('.pd').value||today(),ben:tr.querySelector('.pb').value.trim(),des:tr.querySelector('.pe').value.trim(),tra:s.tra!==false,docId:d.id,ts:Date.now()});done.add(i);n++}
@@ -214,6 +243,6 @@ $('docList').addEventListener('click',async e=>{
 render();renderDocs();
 S.load().then(mode=>{
   status(mode==='db'?'Dati salvati nel tuo account, privati e disponibili su ogni dispositivo.':'Archivio online non raggiungibile: i dati restano solo in questo browser.');
-  fillProf();render();renderDocs();
+  migrate();fillProf();render();renderDocs();
 });
 }

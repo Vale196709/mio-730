@@ -61,3 +61,10 @@ console.log('Tutti i test superati');
   near(C.cedImp, 1260, 'cedolare 21%'); near(C.cedSaldo, 260, 'saldo cedolare'); near(C.cedAccNext, 1260, 'acconto cedolare');
   console.log('Bonus casa, TI, cedolare: test superati');
 }
+{
+  // dati per anno: il bucket dell'anno prevale
+  const prof = { y: { 2025: { red: 20000, gg: 365, cu: { ritenute_irpef: 2500 } }, 2026: { red: 40000, gg: 365 } } };
+  near(M.liquida([], prof, 2025).rc, 20000, 'bucket 2025');
+  near(M.liquida([], prof, 2026).rc, 40000, 'bucket 2026');
+  console.log('Dati per anno: test superati');
+}

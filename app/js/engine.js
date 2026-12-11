@@ -74,7 +74,9 @@ M.addReg=function(base,sc,o){o=o||{};
   for(const [lim,a] of list){if(base>prev)t+=(Math.min(base,lim)-prev)*a/100;prev=lim}
   if(o.detr&&base>o.detr[0]&&base<=o.detr[1])t-=o.detr[2];return Math.max(0,t)};
 M.addCom=function(base,aliq,esenz){if(!(+aliq>0))return 0;if(+esenz>0&&base<=+esenz)return 0;return base*(+aliq)/100};
+M.YK=['red','gg','altri','ded','altreDet','cu','ced21','ced10','cedAcc'];
 M.liquida=function(items,prof,y){
+  prof={...prof,...(((prof.y||{})[y])||{})};
   const fam=prof.fam||[];
   const p={...prof,fig:fam.length?fam.filter(f=>f.tipo==='figlio').length:(+prof.fig||0),dis:prof.dis||fam.some(f=>f.tipo==='figlio'&&f.disab)};
   const redLav=+prof.red||0, altri=+prof.altri||0, ded=+prof.ded||0;

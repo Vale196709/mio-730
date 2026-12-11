@@ -20,11 +20,11 @@ D.read=async function(file,onStep){
   onStep&&onStep('Apro il PDF…');
   const lib=await D.pdfjs();
   const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
-  const n=Math.min(pdf.numPages,12);let text='';
+  const n=Math.min(pdf.numPages,30);let text='';
   for(let p=1;p<=n;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
     let line='',lastY=null;for(const it of tc.items){const y=it.transform?it.transform[5]:0;if(lastY!==null&&Math.abs(y-lastY)>2){text+=line.trim()+'\n';line=''}line+=it.str+' ';lastY=y}
     text+=line.trim()+'\n--- fine pagina '+p+' ---\n'}
-  if(text.replace(/[\s\-]|fine pagina \d+/g,'').length>80)return {text:text.slice(0,40000),images:[]};
+  if(text.replace(/[\s\-]|fine pagina \d+/g,'').length>80)return {text:text.slice(0,90000),images:[]};
   onStep&&onStep('Il PDF è una scansione: preparo le immagini…');
   const images=[];
   for(let p=1;p<=Math.min(pdf.numPages,4);p++){const pg=await pdf.getPage(p);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2.2,1800/Math.max(vp0.width,vp0.height))});
@@ -35,11 +35,19 @@ D.prompt=function(name,text){
   const cats=M.CATS.map(c=>c.k+' = '+c.n).join('; ');
   return `Sei un assistente fiscale italiano. Analizza il documento allegato (file "${name}") per la dichiarazione dei redditi 730 di un lavoratore dipendente.
 Rispondi SOLO con un oggetto JSON, senza testo attorno, con questa forma:
-{"tipo":"CU"|"spesa"|"mutuo"|"bonus_casa"|"altro","descrizione":"breve descrizione del documento","anno":numero o null,
+{"tipo":"CU"|"precompilato"|"spesa"|"mutuo"|"bonus_casa"|"altro","descrizione":"breve descrizione del documento","anno":numero o null (anno dei REDDITI a cui si riferisce: per la CU 2026 o il 730/2026 è 2025),
  "cu":null oppure {"datore":"", "reddito_lavoro_dipendente":numero (punto 1 o 2 della CU), "giorni_lavoro":numero (punto 6 o 7), "ritenute_irpef":numero (punto 21), "addizionale_regionale":numero (punto 22), "acconto_addizionale_comunale":numero (punto 26), "saldo_addizionale_comunale":numero (punto 27), "acconto_addizionale_comunale_anno_successivo":numero (punto 29), "trattamento_integrativo_erogato":numero (punto 391), "oneri_19_nel_cu":numero o null},
  "spese":[{"cat":"codice categoria","imp":numero in euro,"data":"AAAA-MM-GG","des":"descrizione breve","ben":"intestatario o beneficiario se indicato, altrimenti vuoto","tra":true se pagato con carta/bancomat/bonifico o non indicato, false se risulta in contanti}],
+ "precompilato":null oppure (solo per un modello 730 o un 730 precompilato con prospetto di liquidazione 730-3) {"anno_redditi":numero (anno dei redditi, es. 2025 per il 730/2026),
+   "quadro_c":{"reddito_lavoro_dipendente":numero,"giorni_lavoro":numero,"ritenute_irpef":numero,"addizionale_regionale":numero,"addizionale_comunale":numero (acconto+saldo trattenuti),"acconto_comunale_succ":numero,"ti_erogato":numero},
+   "altri_redditi":numero (fabbricati e altri redditi IRPEF, escluso lavoro dipendente),"oneri_deducibili":numero,
+   "familiari":[{"tipo":"coniuge"|"figlio"|"altro","nome":"","eta":numero (età al 31/12 dell'anno dei redditi, dal codice fiscale),"mesi":numero,"perc":numero (100 o 50)}],
+   "oneri":[{"cat":"codice categoria","imp":numero (totale spesa del rigo, prima di franchigie)}],
+   "bonus_casa":[{"tipo":"ristr"|"eco"|"mob"|"barr"|"sism"|"sup"|"altro","anno":numero (anno della spesa),"imp":numero (spesa totale),"rate":numero,"perc":numero (percentuale),"des":""}],
+   "cedolare":{"canoni_21":numero,"canoni_10":numero,"acconti_versati":numero},
+   "liquidazione":{"reddito_complessivo":numero,"irpef_lorda":numero,"det_lavoro":numero,"det_familiari":numero,"det_oneri":numero (19% e altre percentuali, bonus casa compresi),"irpef_netta":numero,"ritenute":numero,"saldo_irpef":numero (positivo debito, negativo credito),"addizionale_regionale_dovuta":numero,"addizionale_comunale_dovuta":numero,"acconto_irpef":numero,"acconto_comunale":numero,"risultato":numero (positivo se da pagare, negativo se rimborso)}},
  "note":"dubbi o avvertenze, in italiano, brevi"}
-Codici categoria ammessi: ${cats}. Per una certificazione interessi del mutuo usa tipo "mutuo" e una spesa "mut" con gli interessi pagati. Per scontrini di farmacia usa "san". Per ricevute di donazioni usa "onl" (ONLUS), "par" (partiti), "ets" (enti del Terzo settore, APS) o "odv" (organizzazioni di volontariato). Per fatture di lavori edilizi, ecobonus o acquisto mobili usa tipo "bonus_casa" e aggiungi "bonus_casa":[{"tipo":"ristr"|"eco"|"mob"|"barr"|"sism"|"sup"|"altro","imp":numero,"anno":numero,"des":""}] senza inserirle in "spese". Se una voce non è detraibile non includerla. Importi con il punto decimale, senza simbolo dell'euro. Se un dato manca usa null.
+Codici categoria ammessi: ${cats}. Per una certificazione interessi del mutuo usa tipo "mutuo" e una spesa "mut" con gli interessi pagati. Per scontrini di farmacia usa "san". Per ricevute di donazioni usa "onl" (ONLUS), "par" (partiti), "ets" (enti del Terzo settore, APS) o "odv" (organizzazioni di volontariato). Per fatture di lavori edilizi, ecobonus o acquisto mobili usa tipo "bonus_casa" e aggiungi "bonus_casa":[{"tipo":"ristr"|"eco"|"mob"|"barr"|"sism"|"sup"|"altro","imp":numero,"anno":numero,"des":""}] senza inserirle in "spese". Se una voce non è detraibile non includerla. Per un 730 precompilato compila "precompilato" e lascia "spese" vuoto. Importi con il punto decimale, senza simbolo dell'euro. Se un dato manca usa null.
 ${text?'\nTESTO ESTRATTO DAL DOCUMENTO:\n'+text:'\nIl documento è nelle immagini allegate.'}`;
 };
 let sampleP=null;
