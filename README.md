@@ -12,7 +12,7 @@ L'app è pubblicata come artifact privato su claude.ai: i dati (spese, profilo, 
 - `app/js/store.js`: archivio (database dell'artifact, oppure localStorage)
 - `app/js/docs.js`: caricamento documenti, estrazione testo dai PDF (pdf.js), lettura con Claude
 - `app/js/app.js`: interfaccia
-- `app/js/vendor/`: pdf.js 3.11.174 (Apache-2.0)
+- `app/js/vendor/`: pdf.js 3.11.174 (Apache-2.0), jsPDF 2.5.2 e jspdf-autotable 3.8.4 (MIT) per il facsimile in PDF
 - `tests/engine.test.js`: test del motore (`node tests/engine.test.js`)
 
 ## Regole implementate (anni d'imposta 2025 e 2026)

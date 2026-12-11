@@ -259,6 +259,9 @@ for(const el of document.querySelectorAll('[data-an]'))el.addEventListener('inpu
 const fillAn=()=>{for(const el of document.querySelectorAll('[data-an]'))el.value=(S.prof.anag||{})[el.dataset.an]||''};
 const modHtml=()=>M.modello(S.items,S.prof,+$('anno').value);
 $('modShow').addEventListener('click',()=>{const f=$('modFrame');f.srcdoc=modHtml();f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})});
+$('modPdf').addEventListener('click',async()=>{const b=$('modPdf');b.disabled=true;b.textContent='Preparo il PDF…';
+  try{const jsPDF=await M.pdfLib();const buf=M.modelloPdf(jsPDF,S.items,S.prof,+$('anno').value);await save('730-facsimile-redditi-'+$('anno').value+'.pdf',buf,'application/pdf')}
+  catch(e){toast('PDF non riuscito: '+((e&&e.message)||e),false)}finally{b.disabled=false;b.textContent='Scarica in PDF'}});
 $('modDl').addEventListener('click',()=>save('730-facsimile-redditi-'+$('anno').value+'.html',modHtml(),'text/html'));
 $('anno').addEventListener('change',()=>{if(!$('modFrame').hidden)$('modFrame').srcdoc=modHtml()});
 /* fascicolo */
@@ -283,7 +286,7 @@ function csv(){const y=+$('anno').value,A=M.audit(S.items,S.prof,y);const q=v=>'
   return '\ufeff'+['Data;Categoria;Descrizione;Per chi;Importo;Tracciabile;Documento;Prova pagamento;Anomalie',...A.rows.filter(r=>r.i.id!=='edil').map(r=>[r.i.data,r.c.n,r.i.des,r.i.ben,(+r.i.imp||0).toFixed(2).replace('.',','),r.i.tra?'sì':'no',(S.docs.find(d=>d.id===r.i.docId)||{}).name||(r.i.cons?'originale':''),r.i.prova?'sì':'',r.iss.map(x=>x.t).join(' | ')].map(q).join(';'))].join('\r\n')}
 let dlP=null;const dl=()=>dlP||(dlP=(window.claude&&claude.use)?claude.use('downloads'):Promise.resolve(null));
 async function save(filename,data,type){let d=null;try{d=await dl()}catch(e){}
-  if(!d)return toast('Download non disponibile qui: usa "Copia il fascicolo"',false);
+  if(!d)return toast('Il download non è disponibile in questa vista: apri l\'app da claude.ai nel browser',false);
   try{await d.save({filename,data:new Blob([data],{type})});toast('File salvato: '+filename,false)}
   catch(e){toast(e&&e.code==='declined'?'Download annullato':e&&e.code==='rate_limited'?'Attendi un momento e riprova':'Download non riuscito: usa "Copia il fascicolo"',false)}}
 $('dlHtml').addEventListener('click',()=>save('fascicolo-730-redditi-'+$('anno').value+'.html',fascicolo(),'text/html'));
