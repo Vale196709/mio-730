@@ -1,0 +1,22 @@
+# Il mio 730
+
+App web personale per preparare il modello 730: archivio dei documenti (CU, ricevute, certificazioni), lettura automatica dei dati con Claude, stima di detrazioni e rimborso, confronto con il 730 precompilato. L'invio resta manuale sul portale dell'Agenzia delle Entrate.
+
+L'app è pubblicata come artifact privato su claude.ai: i dati (spese, profilo, documenti) restano nell'archivio privato dell'artifact, **non** in questo repository.
+
+## Struttura
+
+- `app/index.html`, `app/css/app.css`: pagina e stile
+- `app/js/rules.js`: parametri fiscali per anno (categorie, massimali, aliquote IRPEF)
+- `app/js/engine.js`: motore di calcolo, funzioni pure senza DOM
+- `app/js/store.js`: archivio (database dell'artifact, oppure localStorage)
+- `app/js/docs.js`: caricamento documenti, estrazione testo dai PDF (pdf.js), lettura con Claude
+- `app/js/app.js`: interfaccia
+- `app/js/vendor/`: pdf.js 3.11.174 (Apache-2.0)
+- `tests/engine.test.js`: test del motore (`node tests/engine.test.js`)
+
+## Regole implementate (anni d'imposta 2025 e 2026)
+
+Detrazioni al 19% con franchigia (129,11 €), massimali per categoria e per persona, tracciabilità dei pagamenti, tetto alle detrazioni oltre 75.000 €, riduzione tra 120.000 e 240.000 €, taglio di 440 € oltre 200.000 € (2026), capienza IRPEF (23/35/43 nel 2025, 23/33/43 nel 2026) al netto della detrazione da lavoro dipendente.
+
+Prossimi passi: quadro C completo, familiari a carico, oneri al 26%/30%/35%, bonus edilizi a rate, addizionali regionali e comunali, acconti e conguaglio finale.

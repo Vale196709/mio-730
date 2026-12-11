@@ -1,0 +1,161 @@
+/* Interfaccia. */
+{
+const M=M730, S=M.store, C=M.C, CATS=M.CATS, eur=M.eur, eur0=M.eur0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=p=>(p||'s')+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isFinite(n)?n:null};
+const fmtD=d=>(d||'').split('-').reverse().join('/');
+let editId=null, lastDel=null;
+const status=t=>{$('status').textContent=t};
+const catOpts=sel=>CATS.map(c=>`<option value="${c.k}"${c.k===sel?' selected':''}>${esc(c.n)}</option>`).join('');
+
+/* ---------- form spesa ---------- */
+$('cat').innerHTML=catOpts();
+$('fil').innerHTML='<option value="">Tutte</option>'+catOpts();
+const catNote=()=>{$('catNote').textContent=C[$('cat').value].note};
+$('cat').addEventListener('change',catNote);catNote();
+$('dat').value=today();
+if(new Date().getFullYear()<2026)$('anno').value='2025';
+
+function fillProf(){const p=S.prof;$('red').value=p.red||'';$('fig').value=p.fig||0;$('gg').value=p.gg||365;$('dis').checked=!!p.dis;$('mpre').checked=p.mpre!==false;
+  for(const el of document.querySelectorAll('[data-cu]'))el.value=(p.cu||{})[el.dataset.cu]??''}
+const saveProf=()=>S.saveProf(()=>status('Errore nel salvataggio del profilo'));
+for(const id of ['red','fig','gg'])$(id).addEventListener('input',()=>{S.prof[id]=$(id).value===''?'':+$(id).value;saveProf();render()});
+for(const id of ['dis','mpre'])$(id).addEventListener('change',()=>{S.prof[id]=$(id).checked;saveProf();render()});
+for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{S.prof.cu={...(S.prof.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf()});
+$('anno').addEventListener('change',render);
+$('fil').addEventListener('change',render);
+$('q').addEventListener('input',render);
+
+function render(){
+  const R=M.compute(S.items,S.prof,+$('anno').value);
+  $('fDet').textContent=eur0(R.det);
+  $('fRim').textContent=eur0(R.rim);
+  if(R.r){$('fCap').textContent='IRPEF che può assorbire le detrazioni: circa '+eur0(R.cap)+(R.det>R.cap?' (non basta per tutte)':'');$('fBar').style.width=(R.cap?Math.min(100,R.det/R.cap*100):100)+'%'}
+  else{$('fCap').textContent='Inserisci il reddito nel profilo per stimare il rimborso effettivo';$('fBar').style.width='0'}
+  const f=$('fil').value,q=$('q').value.trim().toLowerCase();
+  const vis=R.its.filter(i=>(!f||i.cat===f)&&(!q||((i.des||'')+' '+(i.ben||'')).toLowerCase().includes(q))).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  $('list').innerHTML=vis.map(i=>{const d=i.docId&&S.docs.find(x=>x.id===i.docId);
+    return `<tr><td>${esc(fmtD(i.data))}</td><td>${esc(C[i.cat]?.n||i.cat)}</td><td>${esc(i.des)}${i.tra||C[i.cat]?.cash?'':' <span class="warn">contanti</span>'}${d&&d.url&&/^(https:\/\/|\/_blob\/)/.test(d.url)?` <a href="${esc(d.url)}" target="_blank" rel="noopener">documento</a>`:''}</td><td>${esc(i.ben||'Io')}</td><td class="n">${eur(+i.imp||0)}</td><td class="n"><button class="link" data-e="${esc(i.id)}">Modifica</button><button class="link" data-d="${esc(i.id)}">Elimina</button></td></tr>`}).join('');
+  $('empty').hidden=vis.length>0;
+  $('empty').textContent=R.its.length?'Nessuna spesa corrisponde al filtro.':"Nessuna spesa per quest'anno. Aggiungi la prima qui sopra.";
+  const used=R.rows.filter(x=>x.n);
+  $('sum').tBodies[0].innerHTML=used.length?used.map(x=>`<tr><td>${esc(x.c.n)}</td><td class="n">${eur(x.spent)}</td><td class="n pos">${eur(x.det)}</td></tr>`).join(''):'<tr><td colspan="3" class="note">Ancora nessuna spesa.</td></tr>';
+  $('tS').textContent=eur(used.reduce((a,x)=>a+x.spent,0));$('tD').textContent=eur(R.det);
+  $('warns').innerHTML=R.warns.map(w=>`<p class="warn">${esc(w)}</p>`).join('');
+  const pre=S.prof.pre||{};const pk=R.y+'';
+  const pb=$('pre').tBodies[0];const foc=document.activeElement&&pb.contains(document.activeElement)?document.activeElement.dataset.p:null;
+  pb.innerHTML=CATS.map(x=>{const r=R.rows.find(z=>z.c.k===x.k);const v=(pre[pk]||{})[x.k];const has=v!==undefined&&v!=='';const d=has?r.spent-(+v):null;
+    return `<tr><td>${esc(x.n)}</td><td class="n">${eur(r.spent)}</td><td class="n"><input data-p="${x.k}" type="number" step="0.01" min="0" inputmode="decimal" aria-label="Precompilato ${esc(x.n)}" value="${has?esc(v):''}"></td><td class="n ${d>0.005?'pos':d<-0.005?'neg':''}">${has?(d>0.005?'+':'')+eur(d):''}</td></tr>`}).join('');
+  if(foc){const el=pb.querySelector(`[data-p="${foc}"]`);if(el){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch(e){}}}
+  $('persone').innerHTML=[...new Set(S.items.map(i=>i.ben).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+}
+
+$('pre').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;const y=$('anno').value;S.prof.pre=S.prof.pre||{};S.prof.pre[y]={...(S.prof.pre[y]||{}),[k]:e.target.value};saveProf();render()});
+
+async function addSpesa(it){const i=S.items.findIndex(x=>x.id===it.id);if(i>=0)S.items[i]=it;else S.items.push(it);try{await S.put(it)}catch(err){toast('Salvataggio non riuscito, riprova',false)}}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const imp=parseFloat($('imp').value);if(!(imp>0)){$('imp').focus();return}
+  const old=editId&&S.items.find(x=>x.id===editId);
+  const it={...(old||{}),kind:'spesa',id:editId||uid(),cat:$('cat').value,imp,data:$('dat').value||today(),ben:$('ben').value.trim(),des:$('des').value.trim(),tra:$('tra').checked,ts:Date.now()};
+  const y=it.data.slice(0,4);if(y==='2025'||y==='2026')$('anno').value=y;
+  resetForm();const p=addSpesa(it);render();await p;
+});
+function resetForm(){editId=null;$('imp').value='';$('des').value='';$('save').textContent='Aggiungi spesa';$('cancel').hidden=true;$('tra').checked=true}
+$('cancel').addEventListener('click',resetForm);
+
+$('list').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.e){const it=S.items.find(x=>x.id===b.dataset.e);if(!it)return;editId=it.id;$('cat').value=it.cat;$('imp').value=it.imp;$('dat').value=it.data;$('ben').value=it.ben||'';$('des').value=it.des||'';$('tra').checked=!!it.tra;catNote();$('save').textContent='Salva modifica';$('cancel').hidden=false;$('f').scrollIntoView({behavior:'smooth',block:'start'});$('imp').focus()}
+  if(b.dataset.d){const it=S.items.find(x=>x.id===b.dataset.d);if(!it)return;S.items=S.items.filter(x=>x!==it);lastDel=it;render();toast('Spesa eliminata',true);try{await S.del(it.id)}catch(err){}}
+});
+let tT=null;
+function toast(m,undo){$('tMsg').textContent=m;$('undo').hidden=!undo;$('toast').style.display='flex';clearTimeout(tT);tT=setTimeout(()=>$('toast').style.display='none',6000)}
+$('undo').addEventListener('click',async()=>{if(!lastDel)return;const it=lastDel;lastDel=null;$('toast').style.display='none';await addSpesa(it);render()});
+
+$('copy').addEventListener('click',async()=>{
+  const R=M.compute(S.items,S.prof,+$('anno').value);
+  const t=['Riepilogo spese '+R.y+' (stima)',...R.rows.filter(x=>x.n).map(x=>`${x.c.n}: speso ${eur(x.spent)}, detrazione ${eur(x.det)}`),`Totale detrazioni: ${eur(R.det)}`,`Rimborso stimato: ${eur(R.rim)}`,...R.warns].join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Riepilogo copiato',false)}catch(e){toast('Copia non consentita qui',false)}
+});
+
+/* ---------- documenti ---------- */
+const TIPI={CU:'Certificazione Unica',spesa:'Spesa',mutuo:'Certificazione mutuo',altro:'Altro'};
+const busy={}; // id doc -> messaggio di avanzamento
+const files={}; // id doc -> File, solo in questa sessione
+function renderDocs(){
+  const docs=[...S.docs].sort((a,b)=>(b.ts||0)-(a.ts||0));
+  $('docList').innerHTML=docs.map(d=>{
+    const e=d.estr||null, open=d.url&&/^(https:\/\/|\/_blob\/)/.test(d.url);
+    let body='';
+    if(busy[d.id])body=`<p class="note">${esc(busy[d.id])}</p>`;
+    else if(d.err)body=`<p class="warn">${esc(d.err)}</p>${files[d.id]?`<button class="link" data-read="${esc(d.id)}">Riprova la lettura</button>`:''}`;
+    else if(e){
+      body+=e.descrizione?`<p style="margin:4px 0">${esc(e.descrizione)}</p>`:'';
+      if(e.note)body+=`<p class="note" style="margin:4px 0">${esc(e.note)}</p>`;
+      if(e.cu&&!d.cuApplied){const c=e.cu;const F=[['Datore',c.datore,0],['Reddito lavoro dipendente',c.reddito_lavoro_dipendente,1],['Giorni di lavoro',c.giorni_lavoro,2],['Ritenute IRPEF',c.ritenute_irpef,1],['Addizionale regionale',c.addizionale_regionale,1],['Addizionale comunale (acconto + saldo)',(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),1]];
+        body+=`<div class="prop"><strong>Dati della CU</strong><table><tbody>${F.map(([l,v,t])=>`<tr><td>${esc(l)}</td><td class="n">${v===null||v===undefined||v===''?'—':t===1?esc(eur(num(v)||0)):esc(v)}</td></tr>`).join('')}</tbody></table><div class="row"><button data-cu="${esc(d.id)}">Usa questi dati nel profilo</button><button class="ghost" data-cux="${esc(d.id)}">Ignora</button></div></div>`}
+      const sp=(e.spese||[]).filter((s,i)=>!(d.done||[]).includes(i));
+      if(sp.length){body+=`<div class="prop"><strong>Spese trovate</strong> <span class="note">controlla e correggi prima di aggiungerle</span><div class="scroll"><table class="stack"><thead><tr><th></th><th>Categoria</th><th>Data</th><th>Descrizione</th><th>Per chi</th><th class="n">Importo</th></tr></thead><tbody>${(e.spese||[]).map((s,i)=>(d.done||[]).includes(i)?'':`<tr data-doc="${esc(d.id)}" data-i="${i}"><td><input type="checkbox" class="sel" checked aria-label="Includi" style="width:22px;min-height:22px"></td><td><select class="pc">${catOpts(C[s.cat]?s.cat:'san')}</select></td><td><input class="pd" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(s.data||'')?s.data:today())}"></td><td><input class="pe" value="${esc(s.des||'')}"></td><td><input class="pb" value="${esc(s.ben||'')}" list="persone"></td><td class="n"><input class="pi" type="number" step="0.01" min="0" value="${esc(num(s.imp)??'')}"></td></tr>`).join('')}</tbody></table></div><div class="row"><button data-add="${esc(d.id)}">Aggiungi le spese selezionate</button></div></div>`}
+      else if(!(e.cu&&!d.cuApplied))body+=`<p class="note">${(d.done||[]).length?'Dati già registrati.':'Nessuna spesa detraibile trovata.'}</p>`;
+    }else body=`<p class="note">Non ancora letto.</p>${files[d.id]?`<button class="link" data-read="${esc(d.id)}">Leggi con Claude</button>`:''}`;
+    return `<div class="doc"><h3>${esc(d.name)} ${e&&e.tipo?`<span class="pill">${esc(TIPI[e.tipo]||e.tipo)}</span>`:''}</h3><div class="meta">Caricato il ${esc(new Date(d.ts||0).toLocaleDateString("it-IT"))}${open?` · <a href="${esc(d.url)}" target="_blank" rel="noopener">Apri</a>`:d.local?' · non archiviato online':''} · <button class="link" data-rm="${esc(d.id)}">Elimina</button></div>${body}</div>`;
+  }).join('')||'<p class="note">Nessun documento caricato.</p>';
+}
+async function saveDoc(d){const i=S.docs.findIndex(x=>x.id===d.id);if(i>=0)S.docs[i]=d;else S.docs.push(d);try{await S.put(d)}catch(e){}}
+async function handleFiles(list){
+  for(const file of list){
+    if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)){toast('Formato non supportato: '+file.name,false);continue}
+    const d={kind:'doc',id:uid('d'),name:file.name,type:file.type,size:file.size,ts:Date.now()};
+    files[d.id]=file;busy[d.id]='Carico il file nell\'archivio…';S.docs.push(d);renderDocs();
+    try{const up=await M.docs.upload(file);if(up)Object.assign(d,up);else d.local=true}catch(e){d.local=true}
+    await saveDoc(d);
+    await readDoc(d);
+  }
+}
+async function readDoc(d){
+  const file=files[d.id];if(!file)return;
+  delete d.err;busy[d.id]='Leggo il documento…';renderDocs();
+  try{
+    const rd=await M.docs.read(file,m=>{busy[d.id]=m;renderDocs()});
+    busy[d.id]='Claude sta analizzando il documento…';renderDocs();
+    const v=await M.docs.ask(d.name,rd);
+    if(!v)throw new Error('Risposta non leggibile.');
+    d.estr={tipo:v.tipo,descrizione:v.descrizione,anno:v.anno,cu:v.cu||null,spese:Array.isArray(v.spese)?v.spese.slice(0,60):[],note:v.note};
+    d.done=[];
+  }catch(e){d.err=e&&e.code==='rate_limited'?'Troppe richieste: riprova tra qualche minuto.':(e&&e.code==='not_granted')?'Lettura automatica non autorizzata: puoi inserire i dati a mano.':'Lettura non riuscita: '+((e&&e.message)||e)}
+  delete busy[d.id];await saveDoc(d);renderDocs();
+}
+$('file').addEventListener('change',e=>{handleFiles([...e.target.files]);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
+$('docList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm));if(!d)return;
+  if(ds.read)readDoc(d);
+  if(ds.cux){d.cuApplied=true;await saveDoc(d);renderDocs()}
+  if(ds.cu){const c=d.estr.cu||{};const p=S.prof;
+    if(num(c.reddito_lavoro_dipendente)!==null)p.red=Math.round(num(c.reddito_lavoro_dipendente));
+    if(num(c.giorni_lavoro)!==null)p.gg=num(c.giorni_lavoro);
+    p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),docId:d.id};
+    d.cuApplied=true;fillProf();saveProf();await saveDoc(d);renderDocs();render();toast('Profilo aggiornato con i dati della CU',false)}
+  if(ds.add){const rows=[...$('docList').querySelectorAll(`tr[data-doc="${CSS.escape(d.id)}"]`)];const done=new Set(d.done||[]);let n=0;
+    for(const tr of rows){if(!tr.querySelector('.sel').checked)continue;const imp=parseFloat(tr.querySelector('.pi').value);if(!(imp>0))continue;const i=+tr.dataset.i;const s=d.estr.spese[i]||{};
+      await addSpesa({kind:'spesa',id:uid(),cat:tr.querySelector('.pc').value,imp,data:tr.querySelector('.pd').value||today(),ben:tr.querySelector('.pb').value.trim(),des:tr.querySelector('.pe').value.trim(),tra:s.tra!==false,docId:d.id,ts:Date.now()});done.add(i);n++}
+    d.done=[...done];await saveDoc(d);renderDocs();render();toast(n+(n===1?' spesa aggiunta':' spese aggiunte'),false)}
+  if(ds.rm){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Conferma eliminazione';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Elimina'}},4000);return}
+    S.docs=S.docs.filter(x=>x!==d);renderDocs();try{await S.del(d.id);if(d.assetId)await M.docs.remove(d.assetId)}catch(err){}
+    toast('Documento eliminato (le spese già registrate restano)',false)}
+});
+
+render();renderDocs();
+S.load().then(mode=>{
+  status(mode==='db'?'Dati salvati nel tuo account, privati e disponibili su ogni dispositivo.':'Archivio online non raggiungibile: i dati restano solo in questo browser.');
+  fillProf();render();renderDocs();
+});
+}

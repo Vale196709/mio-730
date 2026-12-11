@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il mio 730</title>
+<meta name="claude:search" content="Un'app personale per preparare il modello 730: si caricano CU e ricevute, che Claude legge per proporre i dati, e si registrano le spese detraibili per categoria (sanitarie, mutuo, scuola, sport, assicurazioni) e la pagina stima detrazioni al 19% e rimborso, applicando franchigie, massimali e il tetto per i redditi alti. Ha un confronto con il 730 precompilato e un riepilogo da copiare. Stile da bollettino bancario, bianco con verde petrolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header><div class="wrap">
+  <div>
+    <h1>Il mio 730</h1>
+    <p>Registra le spese detraibili durante l'anno: la pagina applica franchigie, massimali e tetti e stima quanto torna indietro con la dichiarazione.</p>
+    <div class="yr"><label for="anno" style="color:#fff">Anno delle spese</label>
+      <select id="anno" style="width:auto"><option value="2026">2026 (730/2027)</option><option value="2025">2025 (730/2026)</option></select></div>
+    <div id="status">Caricamento dei dati…</div>
+  </div>
+  <div class="figs">
+    <div class="fig"><span>Detrazioni stimate</span><div class="big" id="fDet">0 €</div></div>
+    <div class="fig"><span>Rimborso stimato</span><div class="big" id="fRim">0 €</div></div>
+    <div class="fig" style="grid-column:1/-1"><span id="fCap">Imposta che può assorbire le detrazioni</span><div class="bar"><i id="fBar" style="width:0"></i></div></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+<div>
+  <section id="documenti">
+    <h2>Documenti</h2>
+    <div class="drop" id="drop">
+      <p style="margin:0 0 10px">Trascina qui CU, ricevute, scontrini, certificazioni del mutuo (PDF o foto).</p>
+      <label for="file" class="btn" style="display:inline-block"><span class="fakebtn">Scegli i file</span></label>
+      <input id="file" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp">
+      <p class="note" style="margin:10px 0 0">Claude legge il documento e propone le spese o i dati della CU: tu controlli e confermi.</p>
+    </div>
+    <div id="docList"></div>
+  </section>
+
+  <section>
+    <h2>Aggiungi una spesa</h2>
+    <form id="f">
+      <div class="grid">
+        <div><label for="cat">Categoria</label><select id="cat"></select></div>
+        <div><label for="imp">Importo (€)</label><input id="imp" type="number" step="0.01" min="0" inputmode="decimal" required></div>
+        <div><label for="dat">Data</label><input id="dat" type="date" required></div>
+        <div><label for="ben">Per chi (persona)</label><input id="ben" list="persone" placeholder="Io"></div>
+        <div style="grid-column:1/-1"><label for="des">Descrizione</label><input id="des" placeholder="Es. visita oculistica, retta mensa, rata assicurazione"></div>
+      </div>
+      <label class="chk"><input id="tra" type="checkbox" checked> Pagata con mezzo tracciabile (carta, bonifico, bancomat)</label>
+      <div id="catNote" class="note"></div>
+      <div class="row"><button type="submit" id="save">Aggiungi spesa</button><button type="button" class="ghost" id="cancel" hidden>Annulla modifica</button></div>
+      <datalist id="persone"></datalist>
+    </form>
+  </section>
+
+  <section>
+    <h2>Spese registrate</h2>
+    <div class="row" style="margin-top:0;margin-bottom:8px">
+      <div style="flex:1 1 200px"><label for="fil">Filtra per categoria</label><select id="fil"></select></div>
+      <div style="flex:1 1 200px"><label for="q">Cerca</label><input id="q" type="search" placeholder="Descrizione o persona"></div>
+    </div>
+    <table class="stack"><thead><tr><th>Data</th><th>Categoria</th><th>Descrizione</th><th>Per chi</th><th class="n">Importo</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <p class="note" id="empty">Nessuna spesa per quest'anno. Aggiungi la prima qui sopra.</p>
+  </section>
+
+  <section>
+    <h2>Il tuo profilo fiscale</h2>
+    <p class="note">Servono per applicare tetti e capienza. Il reddito complessivo lo trovi nella Certificazione Unica (punto 1, redditi di lavoro dipendente) più eventuali altri redditi.</p>
+    <div class="grid">
+      <div><label for="red">Reddito complessivo (€)</label><input id="red" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="fig">Figli a carico</label><input id="fig" type="number" min="0" step="1"></div>
+      <div><label for="gg">Giorni di lavoro dipendente</label><input id="gg" type="number" min="0" max="366" step="1"></div>
+    </div>
+    <label class="chk"><input id="dis" type="checkbox"> Almeno un figlio a carico con disabilità</label>
+    <label class="chk"><input id="mpre" type="checkbox" checked> Mutuo stipulato entro il 31/12/2024</label>
+    <h3 style="font:600 16px Inter,sans-serif;margin:16px 0 8px">Dalla Certificazione Unica</h3>
+    <div class="grid">
+      <div><label for="cu_rit">Ritenute IRPEF (punto 21)</label><input id="cu_rit" data-cu="ritenute_irpef" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_reg">Addizionale regionale (punto 22)</label><input id="cu_reg" data-cu="addizionale_regionale" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_com">Addizionale comunale (punti 26+27)</label><input id="cu_com" data-cu="addizionale_comunale" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_dat">Datore di lavoro</label><input id="cu_dat" data-cu="datore"></div>
+    </div>
+    <p class="note">Servono per il conguaglio completo (prossimo passo): ora vengono solo archiviati.</p>
+  </section>
+</div>
+
+<aside>
+  <section>
+    <h2>Detrazioni per categoria</h2>
+    <div class="scroll"><table id="sum"><thead><tr><th>Categoria</th><th class="n">Speso</th><th class="n">Detrazione</th></tr></thead><tbody></tbody><tfoot><tr><td>Totale</td><td class="n" id="tS"></td><td class="n" id="tD"></td></tr></tfoot></table></div>
+    <div id="warns"></div>
+    <div class="row"><button type="button" class="ghost" id="copy">Copia riepilogo</button></div>
+  </section>
+
+  <section>
+    <h2>Confronto con il precompilato</h2>
+    <p class="note">Quando l'Agenzia pubblica il 730 precompilato (di solito a fine aprile), riporta qui gli importi del quadro E: vedi subito cosa manca o cosa è in più.</p>
+    <div class="scroll"><table id="pre"><thead><tr><th>Categoria</th><th class="n">Tuoi dati</th><th class="n">Precompilato</th><th class="n">Diff.</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <details><summary>Regole applicate e limiti della stima</summary>
+      <div class="note">
+        <p>Detrazione del 19% sugli oneri del quadro E. Spese sanitarie e veterinarie: franchigia di 129,11 €; veterinarie fino a 550 €. Interessi mutuo prima casa fino a 4.000 €. Istruzione 1.000 € per studente, sport dei ragazzi (5-18 anni) 210 €, asilo nido 632 € per figlio, funebri 1.550 € per decesso, trasporto pubblico 250 €, assicurazioni vita e infortuni 530 €, non autosufficienza 1.291,14 €, affitto studenti fuori sede 2.633 €, agenzia immobiliare 1.000 €.</p>
+        <p>Il pagamento deve essere tracciabile: fanno eccezione farmaci, dispositivi medici e prestazioni di strutture pubbliche o convenzionate con il SSN.</p>
+        <p>Oltre 120.000 € di reddito la detrazione si riduce fino ad azzerarsi a 240.000 € (escluse sanitarie e mutuo). Dal 2025, oltre 75.000 € c'è un tetto alle spese detraibili: 14.000 € (8.000 € oltre 100.000 €) per un coefficiente di 0,50 senza figli, 0,70 con un figlio, 0,85 con due, 1 con tre o più o un figlio disabile; restano fuori sanitarie e mutui stipulati entro il 2024. Per il 2026, oltre 200.000 € le detrazioni al 19% (escluse sanitarie) si riducono di 440 €.</p>
+        <p>Il rimborso non può superare l'IRPEF che resta dopo le detrazioni da lavoro dipendente (e l'ulteriore detrazione per i redditi tra 20.000 e 40.000 €). Aliquote IRPEF: 23% fino a 28.000 €, poi 35% (2025) o 33% (2026) fino a 50.000 €, 43% oltre. Non sono considerate addizionali, altri crediti, detrazioni per familiari, bonus edilizi e donazioni: è una stima, non un calcolo ufficiale. Il 730 va poi inviato dal portale dell'Agenzia delle Entrate o tramite CAF.</p>
+      </div>
+    </details>
+  </section>
+</aside>
+</main>
+<div id="toast" role="status"><span id="tMsg"></span><button type="button" id="undo">Annulla</button></div>
+
+<script src="js/rules.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/docs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

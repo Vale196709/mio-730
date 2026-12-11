@@ -1,0 +1,62 @@
+/* Documenti: caricamento nell'archivio dell'artifact e lettura dei dati con Claude. */
+window.M730 = window.M730 || {};
+(function(M){
+const D=M.docs={};
+let pdfP=null;
+const addScript=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('Impossibile caricare '+src));document.head.appendChild(s)});
+D.pdfjs=function(){ // pdf.js gira nel thread principale: il worker è caricato come script (nessun Worker esterno)
+  if(!pdfP)pdfP=addScript('js/vendor/pdf.min.js').then(()=>addScript('js/vendor/pdf.worker.min.js')).then(()=>window.pdfjsLib);
+  return pdfP;
+};
+const toBlob=(cv,q)=>new Promise(r=>cv.toBlob(r,'image/jpeg',q||.85));
+async function shrink(file,max){ // immagini a max lato 'max' px, in JPEG
+  const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);return toBlob(cv)}
+/* Ritorna {text, images[]}: testo dal PDF, oppure immagini delle pagine se è una scansione */
+D.read=async function(file,onStep){
+  if(file.type.startsWith('image/'))return {text:'',images:[await shrink(file,2000)]};
+  if(file.type!=='application/pdf')return {text:await file.text(),images:[]};
+  onStep&&onStep('Apro il PDF…');
+  const lib=await D.pdfjs();
+  const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+  const n=Math.min(pdf.numPages,12);let text='';
+  for(let p=1;p<=n;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
+    let line='',lastY=null;for(const it of tc.items){const y=it.transform?it.transform[5]:0;if(lastY!==null&&Math.abs(y-lastY)>2){text+=line.trim()+'\n';line=''}line+=it.str+' ';lastY=y}
+    text+=line.trim()+'\n--- fine pagina '+p+' ---\n'}
+  if(text.replace(/[\s\-]|fine pagina \d+/g,'').length>80)return {text:text.slice(0,40000),images:[]};
+  onStep&&onStep('Il PDF è una scansione: preparo le immagini…');
+  const images=[];
+  for(let p=1;p<=Math.min(pdf.numPages,4);p++){const pg=await pdf.getPage(p);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2.2,1800/Math.max(vp0.width,vp0.height))});
+    const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;images.push(await toBlob(cv))}
+  return {text:'',images};
+};
+D.prompt=function(name,text){
+  const cats=M.CATS.map(c=>c.k+' = '+c.n).join('; ');
+  return `Sei un assistente fiscale italiano. Analizza il documento allegato (file "${name}") per la dichiarazione dei redditi 730 di un lavoratore dipendente.
+Rispondi SOLO con un oggetto JSON, senza testo attorno, con questa forma:
+{"tipo":"CU"|"spesa"|"mutuo"|"altro","descrizione":"breve descrizione del documento","anno":numero o null,
+ "cu":null oppure {"datore":"", "reddito_lavoro_dipendente":numero (punto 1 o 2 della CU), "giorni_lavoro":numero (punto 6 o 7), "ritenute_irpef":numero (punto 21), "addizionale_regionale":numero (punto 22), "acconto_addizionale_comunale":numero (punto 26), "saldo_addizionale_comunale":numero (punto 27), "acconto_addizionale_comunale_anno_successivo":numero (punto 29), "oneri_19_nel_cu":numero o null},
+ "spese":[{"cat":"codice categoria","imp":numero in euro,"data":"AAAA-MM-GG","des":"descrizione breve","ben":"intestatario o beneficiario se indicato, altrimenti vuoto","tra":true se pagato con carta/bancomat/bonifico o non indicato, false se risulta in contanti}],
+ "note":"dubbi o avvertenze, in italiano, brevi"}
+Codici categoria ammessi: ${cats}. Per una certificazione interessi del mutuo usa tipo "mutuo" e una spesa "mut" con gli interessi pagati. Per scontrini di farmacia usa "san". Se una voce non è detraibile non includerla. Importi con il punto decimale, senza simbolo dell'euro. Se un dato manca usa null.
+${text?'\nTESTO ESTRATTO DAL DOCUMENTO:\n'+text:'\nIl documento è nelle immagini allegate.'}`;
+};
+let sampleP=null;
+D.sample=()=>sampleP||(sampleP=(window.claude&&claude.use)?claude.use('sample'):Promise.resolve(null));
+D.ask=async function(name,read){
+  const sample=await D.sample();
+  if(!sample)throw Object.assign(new Error('La lettura automatica non è disponibile in questa vista.'),{code:'not_granted'});
+  const opts={modelTier:'default'};
+  if(read.images.length){const lim=await sample.limits().catch(()=>null);if(!lim||!lim.images)throw new Error('Questa vista non può inviare immagini a Claude: carica un PDF con testo.');opts.images=read.images}
+  const v=await sample.json(D.prompt(name,read.text),opts);
+  return (v&&typeof v==='object')?v:null;
+};
+let assetsP=null;
+D.upload=async function(file){
+  if(!assetsP)assetsP=(window.claude&&claude.use)?claude.use('assets'):Promise.resolve(null);
+  const a=await assetsP;if(!a)return null;
+  const r=await a.upload(file);return {assetId:r.id,url:r.url};
+};
+D.remove=async function(assetId){const a=await assetsP;if(a&&assetId)await a.delete(assetId)};
+})(M730);
