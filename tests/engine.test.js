@@ -17,3 +17,19 @@ near(M.compute([{ cat: 'ist', imp: 1000, data: '2026-01-01', ben: 'x', tra: true
 near(M.irpef(40000, 2026), 28000 * .23 + 12000 * .33, 'irpef 2026');
 near(M.irpef(40000, 2025), 28000 * .23 + 12000 * .35, 'irpef 2025');
 console.log('Tutti i test superati');
+// --- liquidazione ---
+{
+  const fam = [{ tipo: 'coniuge', mesi: 12 }, { tipo: 'figlio', eta: 10 }, { tipo: 'figlio', eta: 23, perc: 100 }];
+  const d = M.detFam(30000, fam);
+  near(d.coniuge, 710, 'coniuge 30k (690+20)');
+  near(d.figli, 950 * (95000 - 30000) / 95000, 'un solo figlio con detrazione: soglia 95k');
+  near(M.addReg(40000, [[28000, 1.23], [50000, 1.7], ['', 2]]), 28000 * .0123 + 12000 * .017, 'regionale a scaglioni');
+  near(M.addCom(10000, 0.8, 12000), 0, 'esenzione comunale');
+  const prof = { red: 30000, gg: 365, cu: { ritenute_irpef: 3000, addizionale_regionale: 369, addizionale_comunale: 240 }, add: { reg: [['', 1.23]], com: 0.8 } };
+  const L = M.liquida([], prof, 2026);
+  near(L.lorda, 28000 * .23 + 2000 * .33, 'lorda');
+  near(L.netta, Math.max(0, L.lorda - M.detLav(30000, 365)), 'netta');
+  near(L.regSaldo, 30000 * .0123 - 369, 'saldo regionale');
+  near(L.comSaldo, 0, 'saldo comunale');
+  console.log('Liquidazione: test superati');
+}

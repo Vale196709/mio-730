@@ -38,3 +38,66 @@ M.compute = function(items,prof,y){
   return {y,r,rows,det,cap,rim:r?Math.min(det,cap):det,warns,its};
 };
 })(M730);
+
+/* ---------- Liquidazione completa (prospetto tipo 730-3) ---------- */
+(function(M){
+const mc=(m)=>Math.min(12,Math.max(0,m==null||m===''?12:+m))/12;
+/* Detrazioni per familiari a carico (art. 12 TUIR, regole dal 2025) */
+M.detFam=function(r,fam){
+  const out={coniuge:0,figli:0,altri:0,note:[]};
+  const figliDet=fam.filter(f=>f.tipo==='figlio'&&((+f.eta>=21&&+f.eta<=29)||(f.disab&&+f.eta>=21)));
+  for(const f of fam){
+    const q=mc(f.mesi);
+    if(f.tipo==='coniuge'){let d=0;
+      if(r<=15000)d=800-110*r/15000;
+      else if(r<=40000){d=690;if(r>29000&&r<=29200)d+=10;else if(r>29200&&r<=34700)d+=20;else if(r>34700&&r<=35000)d+=30;else if(r>35000&&r<=35100)d+=20;else if(r>35100&&r<=35200)d+=10}
+      else if(r<=80000)d=690*(80000-r)/40000;
+      out.coniuge+=Math.max(0,d)*q}
+    else if(f.tipo==='altro'){out.altri+=Math.max(0,750*(80000-r)/80000)*q*(+f.perc||100)/100}
+  }
+  if(figliDet.length){const lim=95000+15000*(figliDet.length-1);const k=Math.max(0,(lim-r)/lim);
+    for(const f of figliDet)out.figli+=950*k*mc(f.mesi)*(+f.perc||100)/100}
+  const piccoli=fam.filter(f=>f.tipo==='figlio'&&!figliDet.includes(f));
+  if(piccoli.length)out.note.push(piccoli.length+(piccoli.length===1?' figlio':' figli')+' sotto i 21 anni o dai 30 in su: nessuna detrazione (c\'è l\'assegno unico), ma resta a carico per spese e tetto.');
+  out.tot=out.coniuge+out.figli+out.altri;return out;
+};
+/* Addizionale regionale a scaglioni: [[fino a, aliquota %], ...] */
+M.addReg=function(base,sc){let t=0,prev=0;const list=(sc||[]).filter(s=>+s[1]>0).map(s=>[s[0]===''||s[0]==null?Infinity:+s[0],+s[1]]).sort((a,b)=>a[0]-b[0]);
+  for(const [lim,a] of list){if(base>prev)t+=(Math.min(base,lim)-prev)*a/100;prev=lim}return t};
+M.addCom=function(base,aliq,esenz){if(!(+aliq>0))return 0;if(+esenz>0&&base<=+esenz)return 0;return base*(+aliq)/100};
+M.liquida=function(items,prof,y){
+  const fam=prof.fam||[];
+  const p={...prof,fig:fam.length?fam.filter(f=>f.tipo==='figlio').length:(+prof.fig||0),dis:prof.dis||fam.some(f=>f.tipo==='figlio'&&f.disab)};
+  const redLav=+prof.red||0, altri=+prof.altri||0, ded=+prof.ded||0;
+  const rc=redLav+altri;                       // reddito complessivo
+  const base=Math.max(0,rc-ded);               // imponibile
+  const oneri=M.compute(items,{...p,red:rc},y);
+  const lorda=M.irpef(base,y);
+  const dLav=redLav>0?M.detLav(rc,prof.gg):0;
+  const dFam=M.detFam(rc,fam);
+  const altreDet=+prof.altreDet||0;            // es. rate bonus edilizi
+  const detTot=dLav+dFam.tot+oneri.det+altreDet;
+  const netta=Math.max(0,lorda-detTot);
+  const perse=Math.max(0,detTot-lorda);
+  const cu=prof.cu||{};
+  const rit=+cu.ritenute_irpef||0;
+  const irpefSaldo=netta-rit;                  // >0 debito, <0 credito
+  const dovuteAdd=netta>0;                     // addizionali dovute solo se c'è IRPEF netta
+  const ad=prof.add||{};
+  const regDov=dovuteAdd?M.addReg(base,ad.reg):0;
+  const comDov=dovuteAdd?M.addCom(base,ad.com,ad.esenz):0;
+  const regSaldo=regDov-(+cu.addizionale_regionale||0);
+  const comSaldo=comDov-(+cu.addizionale_comunale||0);
+  // acconti per l'anno successivo
+  const accIrpef=irpefSaldo>51.65?irpefSaldo:0;
+  const accComTot=dovuteAdd?M.addCom(base,ad.comNext||ad.com,ad.esenz)*.3:0;
+  const accCom=Math.max(0,accComTot-(+cu.acconto_comunale_succ||0));
+  const acc1=accIrpef>257.52?accIrpef*.4:0, acc2=accIrpef-acc1;
+  const risultato=irpefSaldo+regSaldo+comSaldo+accIrpef+accCom; // >0 da pagare, <0 rimborso
+  const warns=[...oneri.warns,...dFam.note];
+  if(perse>0.5)warns.push('Detrazioni oltre l\'imposta: '+M.eur(perse)+' non possono essere recuperati (incapienza).');
+  if(!rit&&redLav)warns.push('Mancano le ritenute IRPEF della CU (punto 21): senza di esse il risultato non è attendibile.');
+  if(!(ad.reg||[]).some(s=>+s[1]>0)&&dovuteAdd)warns.push('Imposta l\'aliquota dell\'addizionale regionale della tua regione.');
+  return {y,rc,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
+};
+})(M730);

@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const uid=p=>(p||'s')+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const num=v=>{if(v===null||v===undefined||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isFinite(n)?n:null};
+const num=v=>{if(v===null||v===undefined||v==='')return null;if(typeof v==='number')return isFinite(v)?v:null;let t=String(v).trim().replace(/[€\s]/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:null};
 const fmtD=d=>(d||'').split('-').reverse().join('/');
 let editId=null, lastDel=null;
 const status=t=>{$('status').textContent=t};
@@ -19,22 +19,47 @@ $('cat').addEventListener('change',catNote);catNote();
 $('dat').value=today();
 if(new Date().getFullYear()<2026)$('anno').value='2025';
 
-function fillProf(){const p=S.prof;$('red').value=p.red||'';$('fig').value=p.fig||0;$('gg').value=p.gg||365;$('dis').checked=!!p.dis;$('mpre').checked=p.mpre!==false;
-  for(const el of document.querySelectorAll('[data-cu]'))el.value=(p.cu||{})[el.dataset.cu]??''}
+const NUMS=['red','gg','altri','ded','altreDet'];
+$('regRows').innerHTML=[0,1,2,3].map(i=>`<div><label for="rl${i}">Scaglione ${i+1}: fino a (€)</label><input id="rl${i}" data-reg="${i},0" type="number" min="0" step="1" inputmode="decimal" placeholder="${i?'':'15000'}"></div><div><label for="ra${i}">Aliquota (%)</label><input id="ra${i}" data-reg="${i},1" type="number" min="0" max="5" step="0.01" inputmode="decimal" placeholder="${i?'':'1,23'}"></div>`).join('');
+function fillProf(){const p=S.prof;for(const id of NUMS)$(id).value=p[id]??'';if(!p.gg&&p.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;
+  for(const el of document.querySelectorAll('[data-cu]'))el.value=(p.cu||{})[el.dataset.cu]??'';
+  const ad=p.add||{};for(const el of document.querySelectorAll('[data-add]'))el.value=ad[el.dataset.add]??'';
+  for(const el of document.querySelectorAll('[data-reg]')){const [i,j]=el.dataset.reg.split(',').map(Number);el.value=((ad.reg||[])[i]||[])[j]??''}
+  renderFam()}
+const FAMT={coniuge:'Coniuge',figlio:'Figlio',altro:'Genitore convivente'};
+function renderFam(){const fam=S.prof.fam||[];
+  $('famList').innerHTML=fam.map((f,i)=>`<tr data-f="${i}"><td>${esc(FAMT[f.tipo]||f.tipo)}</td><td><input data-k="nome" value="${esc(f.nome||'')}" aria-label="Nome"></td><td>${f.tipo==='figlio'?`<input data-k="eta" type="number" min="0" max="99" value="${esc(f.eta??'')}" aria-label="Età" style="max-width:70px">`:''}</td><td><input data-k="mesi" type="number" min="0" max="12" value="${esc(f.mesi??12)}" aria-label="Mesi a carico" style="max-width:70px"></td><td>${f.tipo==='coniuge'?'':`<select data-k="perc" aria-label="Percentuale"><option value="100"${+f.perc!==50?' selected':''}>100%</option><option value="50"${+f.perc===50?' selected':''}>50%</option></select>`}</td><td>${f.tipo==='figlio'?`<input data-k="disab" type="checkbox" ${f.disab?'checked':''} aria-label="Disabile" style="width:22px;min-height:22px">`:''}</td><td><button class="link" data-rmf="${i}">Rimuovi</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">Nessun familiare a carico.</td></tr>'}
+document.querySelector('#familiari').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.addfam){S.prof.fam=[...(S.prof.fam||[]),{tipo:b.dataset.addfam,nome:'',mesi:12,perc:100}];renderFam();saveProf();render()}
+  if(b.dataset.rmf!==undefined){S.prof.fam=(S.prof.fam||[]).filter((_,i)=>i!==+b.dataset.rmf);renderFam();saveProf();render()}});
+const famEdit=e=>{const el=e.target;const tr=el.closest('tr[data-f]');if(!tr||!el.dataset.k)return;const f=(S.prof.fam||[])[+tr.dataset.f];if(!f)return;
+  const k=el.dataset.k;f[k]=el.type==='checkbox'?el.checked:(k==='nome'?el.value:num(el.value));saveProf();render()};
+$('famList').addEventListener('input',famEdit);$('famList').addEventListener('change',famEdit);
+for(const el of document.querySelectorAll('[data-add]'))el.addEventListener('input',()=>{S.prof.add={...(S.prof.add||{}),[el.dataset.add]:num(el.value)};saveProf();render()});
+for(const el of document.querySelectorAll('[data-reg]'))el.addEventListener('input',()=>{const [i,j]=el.dataset.reg.split(',').map(Number);const ad={...(S.prof.add||{})};const reg=[0,1,2,3].map(k=>[...((ad.reg||[])[k]||['',''])]);reg[i][j]=el.value===''?'':num(el.value);ad.reg=reg;S.prof.add=ad;saveProf();render()});
 const saveProf=()=>S.saveProf(()=>status('Errore nel salvataggio del profilo'));
-for(const id of ['red','fig','gg'])$(id).addEventListener('input',()=>{S.prof[id]=$(id).value===''?'':+$(id).value;saveProf();render()});
-for(const id of ['dis','mpre'])$(id).addEventListener('change',()=>{S.prof[id]=$(id).checked;saveProf();render()});
-for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{S.prof.cu={...(S.prof.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf()});
+for(const id of NUMS)$(id).addEventListener('input',()=>{S.prof[id]=$(id).value===''?'':+$(id).value;saveProf();render()});
+$('mpre').addEventListener('change',()=>{S.prof.mpre=$('mpre').checked;saveProf();render()});
+for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{S.prof.cu={...(S.prof.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf();render()});
 $('anno').addEventListener('change',render);
 $('fil').addEventListener('change',render);
 $('q').addEventListener('input',render);
 
 function render(){
-  const R=M.compute(S.items,S.prof,+$('anno').value);
+  const L=M.liquida(S.items,S.prof,+$('anno').value), R=L.oneri;
   $('fDet').textContent=eur0(R.det);
-  $('fRim').textContent=eur0(R.rim);
-  if(R.r){$('fCap').textContent='IRPEF che può assorbire le detrazioni: circa '+eur0(R.cap)+(R.det>R.cap?' (non basta per tutte)':'');$('fBar').style.width=(R.cap?Math.min(100,R.det/R.cap*100):100)+'%'}
-  else{$('fCap').textContent='Inserisci il reddito nel profilo per stimare il rimborso effettivo';$('fBar').style.width='0'}
+  if(L.rc){$('fRimL').textContent=L.risultato<=0?'Rimborso stimato':'Da pagare (stima)';$('fRim').textContent=eur0(Math.abs(L.risultato));
+    $('fCap').textContent='IRPEF lorda '+eur0(L.lorda)+', detrazioni totali '+eur0(L.detTot)+(L.perse>0.5?' (in parte non utilizzabili)':'');$('fBar').style.width=(L.lorda?Math.min(100,L.detTot/L.lorda*100):100)+'%'}
+  else{$('fRimL').textContent='Risultato del 730';$('fRim').textContent='—';$('fCap').textContent='Inserisci il reddito o carica la CU per calcolare il risultato';$('fBar').style.width='0'}
+  const sgn=v=>v>0.005?'Da pagare '+eur(v):v<-0.005?'A credito '+eur(-v):eur(0);
+  const LR=[['Reddito complessivo',eur(L.rc)],L.ded?['Oneri deducibili','− '+eur(L.ded)]:null,['Reddito imponibile',eur(L.base)],['IRPEF lorda',eur(L.lorda)],
+    ['Detrazione lavoro dipendente','− '+eur(L.dLav),'sub'],L.dFam.tot?['Detrazioni familiari a carico','− '+eur(L.dFam.tot),'sub']:null,['Detrazioni per oneri (quadro E)','− '+eur(R.det),'sub'],L.altreDet?['Altre detrazioni','− '+eur(L.altreDet),'sub']:null,
+    ['IRPEF netta',eur(L.netta)],['Ritenute IRPEF (CU)','− '+eur(L.rit),'sub'],['Saldo IRPEF',sgn(L.irpefSaldo)],
+    ['Addizionale regionale dovuta',eur(L.regDov),'sub'],['Saldo addizionale regionale',sgn(L.regSaldo)],['Addizionale comunale dovuta',eur(L.comDov),'sub'],['Saldo addizionale comunale',sgn(L.comSaldo)],
+    L.accIrpef?['Acconto IRPEF anno dopo',eur(L.accIrpef)+(L.acc1?' (luglio '+eur(L.acc1)+', novembre '+eur(L.acc2)+')':' (novembre)')]:null,L.accCom?['Acconto addizionale comunale',eur(L.accCom)]:null,
+    ['Risultato del 730',L.risultato<=0?'Rimborso '+eur(-L.risultato):'Da pagare '+eur(L.risultato),'tot']].filter(Boolean);
+  $('liq').tBodies[0].innerHTML=LR.map(([a,b,c])=>`<tr class="${c||''}"><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('');
+  $('liqWarns').innerHTML=L.warns.filter(w=>!R.warns.includes(w)).map(w=>`<p class="warn">${esc(w)}</p>`).join('');
   const f=$('fil').value,q=$('q').value.trim().toLowerCase();
   const vis=R.its.filter(i=>(!f||i.cat===f)&&(!q||((i.des||'')+' '+(i.ben||'')).toLowerCase().includes(q))).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
   $('list').innerHTML=vis.map(i=>{const d=i.docId&&S.docs.find(x=>x.id===i.docId);
@@ -77,8 +102,8 @@ function toast(m,undo){$('tMsg').textContent=m;$('undo').hidden=!undo;$('toast')
 $('undo').addEventListener('click',async()=>{if(!lastDel)return;const it=lastDel;lastDel=null;$('toast').style.display='none';await addSpesa(it);render()});
 
 $('copy').addEventListener('click',async()=>{
-  const R=M.compute(S.items,S.prof,+$('anno').value);
-  const t=['Riepilogo spese '+R.y+' (stima)',...R.rows.filter(x=>x.n).map(x=>`${x.c.n}: speso ${eur(x.spent)}, detrazione ${eur(x.det)}`),`Totale detrazioni: ${eur(R.det)}`,`Rimborso stimato: ${eur(R.rim)}`,...R.warns].join('\n');
+  const L=M.liquida(S.items,S.prof,+$('anno').value),R=L.oneri;
+  const t=['Riepilogo 730, anno '+R.y+' (stima)',...R.rows.filter(x=>x.n).map(x=>`${x.c.n}: speso ${eur(x.spent)}, detrazione ${eur(x.det)}`),`Totale detrazioni: ${eur(R.det)}`,`IRPEF netta: ${eur(L.netta)}`,`Saldo IRPEF: ${eur(L.irpefSaldo)}`,`Saldo addizionale regionale: ${eur(L.regSaldo)}`,`Saldo addizionale comunale: ${eur(L.comSaldo)}`,`Acconti: ${eur(L.accIrpef+L.accCom)}`,`Risultato: ${L.risultato<=0?'rimborso '+eur(-L.risultato):'da pagare '+eur(L.risultato)}`,...L.warns].join('\n');
   try{await navigator.clipboard.writeText(t);toast('Riepilogo copiato',false)}catch(e){toast('Copia non consentita qui',false)}
 });
 

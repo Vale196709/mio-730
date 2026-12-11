@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il mio 730</title>
-<meta name="claude:search" content="Un'app personale per preparare il modello 730: si caricano CU e ricevute, che Claude legge per proporre i dati, e si registrano le spese detraibili per categoria (sanitarie, mutuo, scuola, sport, assicurazioni) e la pagina stima detrazioni al 19% e rimborso, applicando franchigie, massimali e il tetto per i redditi alti. Ha un confronto con il 730 precompilato e un riepilogo da copiare. Stile da bollettino bancario, bianco con verde petrolio.">
+<meta name="claude:search" content="Un'app personale per preparare il modello 730: si caricano CU e ricevute, che Claude legge per proporre i dati, e si registrano le spese detraibili per categoria (sanitarie, mutuo, scuola, sport, assicurazioni) e la pagina calcola detrazioni, familiari a carico, addizionali regionali e comunali, acconti e il risultato finale a credito o a debito, come un prospetto di liquidazione. Ha un confronto con il 730 precompilato e un riepilogo da copiare. Stile da bollettino bancario, bianco con verde petrolio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
@@ -19,7 +19,7 @@
   </div>
   <div class="figs">
     <div class="fig"><span>Detrazioni stimate</span><div class="big" id="fDet">0 €</div></div>
-    <div class="fig"><span>Rimborso stimato</span><div class="big" id="fRim">0 €</div></div>
+    <div class="fig"><span id="fRimL">Risultato del 730</span><div class="big" id="fRim">0 €</div></div>
     <div class="fig" style="grid-column:1/-1"><span id="fCap">Imposta che può assorbire le detrazioni</span><div class="bar"><i id="fBar" style="width:0"></i></div></div>
   </div>
 </div></header>
@@ -64,28 +64,53 @@
     <p class="note" id="empty">Nessuna spesa per quest'anno. Aggiungi la prima qui sopra.</p>
   </section>
 
-  <section>
-    <h2>Il tuo profilo fiscale</h2>
-    <p class="note">Servono per applicare tetti e capienza. Il reddito complessivo lo trovi nella Certificazione Unica (punto 1, redditi di lavoro dipendente) più eventuali altri redditi.</p>
+  <section id="profilo">
+    <h2>Redditi e dati della CU</h2>
+    <p class="note">Puoi compilarli a mano o caricare la CU nei Documenti: Claude li legge e li riporta qui.</p>
     <div class="grid">
-      <div><label for="red">Reddito complessivo (€)</label><input id="red" type="number" min="0" step="1" inputmode="decimal"></div>
-      <div><label for="fig">Figli a carico</label><input id="fig" type="number" min="0" step="1"></div>
-      <div><label for="gg">Giorni di lavoro dipendente</label><input id="gg" type="number" min="0" max="366" step="1"></div>
-    </div>
-    <label class="chk"><input id="dis" type="checkbox"> Almeno un figlio a carico con disabilità</label>
-    <label class="chk"><input id="mpre" type="checkbox" checked> Mutuo stipulato entro il 31/12/2024</label>
-    <h3 style="font:600 16px Inter,sans-serif;margin:16px 0 8px">Dalla Certificazione Unica</h3>
-    <div class="grid">
+      <div><label for="red">Reddito di lavoro dipendente (CU, punto 1)</label><input id="red" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="gg">Giorni di lavoro dipendente (punto 6)</label><input id="gg" type="number" min="0" max="366" step="1"></div>
       <div><label for="cu_rit">Ritenute IRPEF (punto 21)</label><input id="cu_rit" data-cu="ritenute_irpef" type="number" min="0" step="0.01" inputmode="decimal"></div>
-      <div><label for="cu_reg">Addizionale regionale (punto 22)</label><input id="cu_reg" data-cu="addizionale_regionale" type="number" min="0" step="0.01" inputmode="decimal"></div>
-      <div><label for="cu_com">Addizionale comunale (punti 26+27)</label><input id="cu_com" data-cu="addizionale_comunale" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_reg">Addizionale regionale trattenuta (punto 22)</label><input id="cu_reg" data-cu="addizionale_regionale" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_com">Addizionale comunale trattenuta (punti 26 + 27)</label><input id="cu_com" data-cu="addizionale_comunale" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="cu_acc">Acconto comunale anno dopo (punto 29)</label><input id="cu_acc" data-cu="acconto_comunale_succ" type="number" min="0" step="0.01" inputmode="decimal"></div>
       <div><label for="cu_dat">Datore di lavoro</label><input id="cu_dat" data-cu="datore"></div>
     </div>
-    <p class="note">Servono per il conguaglio completo (prossimo passo): ora vengono solo archiviati.</p>
+    <h3 class="h3">Altri redditi, deduzioni, detrazioni</h3>
+    <div class="grid">
+      <div><label for="altri">Altri redditi (fabbricati, altri)</label><input id="altri" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="ded">Oneri deducibili (es. previdenza complementare)</label><input id="ded" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="altreDet">Altre detrazioni (es. rate bonus edilizi)</label><input id="altreDet" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    </div>
+    <label class="chk"><input id="mpre" type="checkbox" checked> Mutuo stipulato entro il 31/12/2024</label>
+  </section>
+
+  <section id="familiari">
+    <h2>Familiari a carico</h2>
+    <p class="note">A carico se il familiare ha un reddito fino a 2.840,51 € (4.000 € per i figli fino a 24 anni). Dal 2025 la detrazione per i figli spetta solo dai 21 ai 29 anni (o se disabili); gli altri familiari solo se sono genitori o nonni conviventi.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Chi</th><th>Nome</th><th>Età</th><th>Mesi</th><th>%</th><th>Disabile</th><th></th></tr></thead><tbody id="famList"></tbody></table></div>
+    <div class="row"><button type="button" class="ghost" data-addfam="coniuge">Aggiungi coniuge</button><button type="button" class="ghost" data-addfam="figlio">Aggiungi figlio</button><button type="button" class="ghost" data-addfam="altro">Aggiungi genitore convivente</button></div>
+  </section>
+
+  <section id="addizionali">
+    <h2>Addizionali</h2>
+    <p class="note">Aliquote della tua regione e del tuo comune di residenza (le trovi sul sito del Dipartimento delle Finanze o del comune). Regionale: indica gli scaglioni; lascia vuoto "fino a" nell'ultimo.</p>
+    <div class="grid" id="regRows"></div>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="acom">Aliquota comunale (%)</label><input id="acom" data-add="com" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
+      <div><label for="aesenz">Esenzione comunale fino a (€)</label><input id="aesenz" data-add="esenz" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="anext">Aliquota comunale anno dopo (%)</label><input id="anext" data-add="comNext" type="number" min="0" max="1" step="0.01" inputmode="decimal"></div>
+    </div>
   </section>
 </div>
 
 <aside>
+  <section>
+    <h2>Prospetto di liquidazione</h2>
+    <div class="scroll"><table id="liq"><tbody></tbody></table></div>
+    <div id="liqWarns"></div>
+  </section>
+
   <section>
     <h2>Detrazioni per categoria</h2>
     <div class="scroll"><table id="sum"><thead><tr><th>Categoria</th><th class="n">Speso</th><th class="n">Detrazione</th></tr></thead><tbody></tbody><tfoot><tr><td>Totale</td><td class="n" id="tS"></td><td class="n" id="tD"></td></tr></tfoot></table></div>
@@ -105,7 +130,7 @@
         <p>Detrazione del 19% sugli oneri del quadro E. Spese sanitarie e veterinarie: franchigia di 129,11 €; veterinarie fino a 550 €. Interessi mutuo prima casa fino a 4.000 €. Istruzione 1.000 € per studente, sport dei ragazzi (5-18 anni) 210 €, asilo nido 632 € per figlio, funebri 1.550 € per decesso, trasporto pubblico 250 €, assicurazioni vita e infortuni 530 €, non autosufficienza 1.291,14 €, affitto studenti fuori sede 2.633 €, agenzia immobiliare 1.000 €.</p>
         <p>Il pagamento deve essere tracciabile: fanno eccezione farmaci, dispositivi medici e prestazioni di strutture pubbliche o convenzionate con il SSN.</p>
         <p>Oltre 120.000 € di reddito la detrazione si riduce fino ad azzerarsi a 240.000 € (escluse sanitarie e mutuo). Dal 2025, oltre 75.000 € c'è un tetto alle spese detraibili: 14.000 € (8.000 € oltre 100.000 €) per un coefficiente di 0,50 senza figli, 0,70 con un figlio, 0,85 con due, 1 con tre o più o un figlio disabile; restano fuori sanitarie e mutui stipulati entro il 2024. Per il 2026, oltre 200.000 € le detrazioni al 19% (escluse sanitarie) si riducono di 440 €.</p>
-        <p>Il rimborso non può superare l'IRPEF che resta dopo le detrazioni da lavoro dipendente (e l'ulteriore detrazione per i redditi tra 20.000 e 40.000 €). Aliquote IRPEF: 23% fino a 28.000 €, poi 35% (2025) o 33% (2026) fino a 50.000 €, 43% oltre. Non sono considerate addizionali, altri crediti, detrazioni per familiari, bonus edilizi e donazioni: è una stima, non un calcolo ufficiale. Il 730 va poi inviato dal portale dell'Agenzia delle Entrate o tramite CAF.</p>
+        <p>Le detrazioni non possono superare l'IRPEF lorda: la parte in eccesso si perde. Detrazioni da lavoro dipendente con l'ulteriore detrazione tra 20.000 e 40.000 €; familiari a carico secondo l'art. 12 del TUIR. Le addizionali sono dovute solo se resta IRPEF netta. Acconto IRPEF pari al 100% del debito se supera 51,65 € (40% a luglio e 60% a novembre se supera 257,52 €); acconto comunale del 30%. Aliquote IRPEF: 23% fino a 28.000 €, poi 35% (2025) o 33% (2026) fino a 50.000 €, 43% oltre. Non sono ancora gestiti: trattamento integrativo, crediti d'imposta, eccedenze della dichiarazione precedente, cedolare secca, oneri al 26-35%. È una stima, non un calcolo ufficiale. Il 730 va poi inviato dal portale dell'Agenzia delle Entrate o tramite CAF.</p>
       </div>
     </details>
   </section>

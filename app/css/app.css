@@ -60,3 +60,8 @@ summary{cursor:pointer;color:var(--teal);font-weight:500;min-height:32px}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--soft);color:var(--teal);border:1px solid var(--teal)}
 .fakebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--teal);color:#fff;font-weight:600;cursor:pointer}
 label.btn:focus-within .fakebtn{outline:3px solid var(--teal);outline-offset:2px}
+.h3{font:600 16px/1.3 Inter,system-ui,sans-serif;margin:20px 0 8px}
+#liq td:first-child{padding-right:12px}
+#liq tr.tot td{font-weight:700;border-top:2px solid var(--ink);font-size:17px}
+#liq tr.sub td{color:var(--mut);font-size:14px}
+#famList input,#famList select{min-height:36px;padding:4px 6px}

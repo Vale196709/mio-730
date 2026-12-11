@@ -19,4 +19,6 @@ L'app è pubblicata come artifact privato su claude.ai: i dati (spese, profilo, 
 
 Detrazioni al 19% con franchigia (129,11 €), massimali per categoria e per persona, tracciabilità dei pagamenti, tetto alle detrazioni oltre 75.000 €, riduzione tra 120.000 e 240.000 €, taglio di 440 € oltre 200.000 € (2026), capienza IRPEF (23/35/43 nel 2025, 23/33/43 nel 2026) al netto della detrazione da lavoro dipendente.
 
-Prossimi passi: quadro C completo, familiari a carico, oneri al 26%/30%/35%, bonus edilizi a rate, addizionali regionali e comunali, acconti e conguaglio finale.
+Liquidazione completa: familiari a carico (art. 12 TUIR, regole dal 2025), addizionali regionali a scaglioni e comunali con esenzione, acconti IRPEF (100% oltre 51,65 €, 40/60 oltre 257,52 €) e comunale (30%), risultato finale a credito o a debito.
+
+Prossimi passi: trattamento integrativo, oneri al 26/30/35%, bonus edilizi a rate dettagliati, cedolare secca, crediti ed eccedenze dell'anno precedente.
