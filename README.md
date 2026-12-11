@@ -23,4 +23,6 @@ Liquidazione completa: familiari a carico (art. 12 TUIR, regole dal 2025), addiz
 
 Inoltre: donazioni al 26/30/35%, bonus casa a rate (ristrutturazione, ecobonus, mobili, barriere, sismabonus, superbonus), trattamento integrativo con conguaglio sul punto 391 della CU, cedolare secca con acconto.
 
+Controllo fiscale: per ogni spesa verifica documento, prova del pagamento, tracciabilità, beneficiario a carico, età per lo sport, doppioni e differenze dal precompilato; punteggio di copertura documentale, data di conservazione (31/12 del quinto anno dopo la presentazione), registro delle modifiche per voce, fascicolo HTML e CSV per CAF o controllo formale (art. 36-ter).
+
 Prossimi passi: crediti d'imposta, eccedenze della dichiarazione precedente, 730 congiunto.

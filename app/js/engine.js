@@ -128,3 +128,34 @@ M.liquida=function(items,prof,y){
   return {y,rc,rcDet,ti,tiErog,tiSaldo,cedImp,cedAcc,cedSaldo,cedAccNext,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
 };
 })(M730);
+
+/* ---------- Controllo fiscale: anomalie e solidità della documentazione ---------- */
+(function(M){
+M.conservaFino=y=>'31/12/'+(+y+6); // presentazione nell'anno y+1, conservazione fino al 31/12 del quinto anno successivo
+M.audit=function(items,prof,y){
+  const its=items.filter(i=>(i.data||'').slice(0,4)===String(y));
+  const fam=prof.fam||[], names=fam.map(f=>(f.nome||'').trim().toLowerCase()).filter(Boolean);
+  const pre=((prof.pre||{})[y])||{};
+  const out=[];let tot=0,ok=0;
+  const seen={};
+  for(const i of its){const c=M.C[i.cat];if(!c)continue;const iss=[];const imp=+i.imp||0;
+    if(!i.tra&&!c.cash)iss.push({g:'err',t:'Pagata in contanti: non detraibile, è esclusa dal calcolo.'});
+    if(!i.docId&&!i.cons)iss.push({g:'err',t:'Manca il documento: caricalo o segna che conservi l\'originale.'});
+    if(i.tra&&!c.cash&&!i.prova)iss.push({g:'warn',t:'Conserva la prova del pagamento (ricevuta POS, estratto conto o bonifico).'});
+    else if(i.tra&&c.cash&&!i.prova&&i.cat==='san')iss.push({g:'info',t:'Per le prestazioni sanitarie private serve la prova del pagamento tracciabile; non per farmaci e ticket SSN.'});
+    const ben=(i.ben||'').trim().toLowerCase();
+    if(ben&&ben!=='io'&&!/^rigo /.test(ben)&&fam.length&&!names.includes(ben))iss.push({g:'warn',t:'"'+i.ben+'" non risulta tra i familiari a carico: la spesa per un familiare non a carico in genere non è detraibile.'});
+    if(i.cat==='spo'){const f=fam.find(f=>(f.nome||'').trim().toLowerCase()===ben);if(f&&f.eta!=null&&f.eta!==''&&(+f.eta<5||+f.eta>18))iss.push({g:'err',t:'Lo sport è detraibile solo per ragazzi tra 5 e 18 anni.'})}
+    const key=i.cat+'|'+imp.toFixed(2)+'|'+i.data;if(seen[key])iss.push({g:'warn',t:'Possibile doppione: stessa categoria, data e importo di un\'altra spesa.'});seen[key]=1;
+    if(c.min&&imp<c.min)iss.push({g:'info',t:'Sotto l\'importo minimo di '+c.min+' €.'});
+    tot+=imp;if(!iss.some(x=>x.g==='err'))ok+=imp;
+    out.push({i,c,iss});
+  }
+  // voci diverse dal precompilato
+  const mod=[];
+  for(const c of M.CATS){const v=pre[c.k];if(v===undefined||v==='')continue;const mine=its.filter(i=>i.cat===c.k).reduce((a,i)=>a+(+i.imp||0),0);if(Math.abs(mine-(+v))>0.5)mine>+v?mod.push({c,mine,pre:+v,d:mine-(+v)}):mod.push({c,mine,pre:+v,d:mine-(+v)})}
+  for(const e of (prof.edil||[]))if(!e.docId&&!e.cons)out.push({i:{id:'edil',des:(M.EDIL[e.tipo]||M.EDIL.altro).n+(e.des?' '+e.des:''),imp:e.imp,data:String(e.anno||'')},c:{k:'edil',n:'Bonus casa'},iss:[{g:'warn',t:'Conserva fatture, bonifici parlanti e titoli edilizi per tutta la durata delle rate e i 5 anni successivi.'}],ed:e});
+  const score=tot?Math.round(ok/tot*100):100;
+  return {its,rows:out,mod,score,tot,ok,err:out.filter(r=>r.iss.some(x=>x.g==='err')).length,warn:out.filter(r=>r.iss.some(x=>x.g==='warn')).length};
+};
+})(M730);

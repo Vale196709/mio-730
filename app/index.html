@@ -48,6 +48,8 @@
         <div style="grid-column:1/-1"><label for="des">Descrizione</label><input id="des" placeholder="Es. visita oculistica, retta mensa, rata assicurazione"></div>
       </div>
       <label class="chk"><input id="tra" type="checkbox" checked> Pagata con mezzo tracciabile (carta, bonifico, bancomat)</label>
+      <label class="chk"><input id="prova" type="checkbox"> Conservo la prova del pagamento (ricevuta POS, estratto conto, bonifico)</label>
+      <label class="chk"><input id="cons" type="checkbox"> Conservo il documento originale (fattura, ricevuta, scontrino parlante)</label>
       <div id="catNote" class="note"></div>
       <div class="row"><button type="submit" id="save">Aggiungi spesa</button><button type="button" class="ghost" id="cancel" hidden>Annulla modifica</button></div>
       <datalist id="persone"></datalist>
@@ -62,6 +64,16 @@
     </div>
     <table class="stack"><thead><tr><th>Data</th><th>Categoria</th><th>Descrizione</th><th>Per chi</th><th class="n">Importo</th><th></th></tr></thead><tbody id="list"></tbody></table>
     <p class="note" id="empty">Nessuna spesa per quest'anno. Aggiungi la prima qui sopra.</p>
+  </section>
+
+  <section id="controllo">
+    <h2>Controllo fiscale</h2>
+    <p class="note">Se l'Agenzia ti chiede i documenti (controllo formale), ogni spesa deve avere documento e prova del pagamento. Qui vedi cosa manca, anno per anno.</p>
+    <div class="grid" id="ctlFigs"></div>
+    <div id="ctlMod"></div>
+    <div id="ctlList"></div>
+    <div class="row"><button type="button" id="dlHtml">Scarica il fascicolo</button><button type="button" class="ghost" id="dlCsv">Scarica l'elenco (CSV)</button><button type="button" class="ghost" id="cpFasc">Copia il fascicolo</button></div>
+    <details><summary>Documenti da conservare per categoria</summary><div id="ctlReq" class="note"></div></details>
   </section>
 
   <section id="profilo">

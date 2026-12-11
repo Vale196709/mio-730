@@ -42,3 +42,24 @@ M730.EDIL = {
   sup:{n:'Superbonus',lim:null,rate:4,perc:(a)=>a<=2023?.9:a<=2024?.7:.65},
   altro:{n:'Altro intervento',lim:null,rate:10,perc:()=>.5}
 };
+/* Documenti da conservare per categoria (istruzioni 730, circolari AdE). Servono per il controllo formale (art. 36-ter DPR 600/73). */
+M730.REQ = {
+  san:'Fattura o scontrino "parlante" con il codice fiscale di chi detrae o del familiare a carico; per i farmaci natura, qualità e quantità (codice AIC). Prova del pagamento tracciabile per le prestazioni private.',
+  vet:'Fattura del veterinario o scontrino parlante; l\'animale deve essere detenuto per compagnia o pratica sportiva.',
+  mut:'Contratto di mutuo, atto di acquisto, certificazione annuale degli interessi della banca; residenza nell\'immobile entro 12 mesi dall\'acquisto.',
+  ist:'Ricevuta, fattura o bollettino intestato alla scuola con la causale (mensa, gita, contributo) e i dati dello studente.',
+  uni:'Ricevuta del pagamento delle tasse universitarie, intestata allo studente.',
+  nid:'Fattura o ricevuta dell\'asilo nido con i dati del bambino.',
+  spo:'Ricevuta della società o associazione sportiva con denominazione, sede, codice fiscale, causale, nome del ragazzo (5-18 anni), importo e dati di chi paga.',
+  ass:'Contratto della polizza e quietanza di pagamento del premio, oppure attestazione della compagnia.',
+  nau:'Contratto della polizza e attestazione della compagnia con la quota detraibile.',
+  tra:'Abbonamento nominativo con la durata e la ricevuta di pagamento.',
+  fun:'Fattura dell\'impresa funebre intestata a chi detrae.',
+  aff:'Contratto di locazione registrato e ricevute dei canoni; università ad almeno 100 km (50 per le zone montane) e in un\'altra provincia.',
+  age:'Fattura dell\'agenzia immobiliare e atto di acquisto dell\'abitazione principale.',
+  onl:'Ricevuta dell\'ente con il suo codice fiscale; pagamento tracciabile (bonifico, carta).',
+  par:'Ricevuta del partito; pagamento con bonifico o carta.',
+  ets:'Ricevuta dell\'ente del Terzo settore con il suo codice fiscale; pagamento tracciabile.',
+  odv:'Ricevuta dell\'organizzazione di volontariato con il suo codice fiscale; pagamento tracciabile.',
+  edil:'Bonifico "parlante" per detrazioni fiscali, fatture, titolo edilizio o autocertificazione, dati catastali; per l\'ecobonus anche la comunicazione all\'ENEA entro 90 giorni.'
+};

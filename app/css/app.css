@@ -65,3 +65,12 @@ label.btn:focus-within .fakebtn{outline:3px solid var(--teal);outline-offset:2px
 #liq tr.tot td{font-weight:700;border-top:2px solid var(--ink);font-size:17px}
 #liq tr.sub td{color:var(--mut);font-size:14px}
 #famList input,#famList select{min-height:36px;padding:4px 6px}
+.kpi{background:var(--soft);border-radius:8px;padding:12px}
+.kpi b{display:block;font:400 30px/1.1 "Libre Caslon Text",Georgia,serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.iss{border-top:1px solid var(--rule);padding:10px 0}
+.iss .t{font-weight:600}
+.iss ul{margin:4px 0 0;padding-left:18px}
+.iss li.err{color:var(--warn)}
+.iss li.info{color:var(--mut)}
+.ok{color:var(--teal);font-weight:600}

@@ -68,3 +68,17 @@ console.log('Tutti i test superati');
   near(M.liquida([], prof, 2026).rc, 40000, 'bucket 2026');
   console.log('Dati per anno: test superati');
 }
+{
+  const items = [
+    { id: 'a', cat: 'spo', imp: 200, data: '2026-03-01', ben: 'Luca', tra: true, prova: true, cons: true },
+    { id: 'b', cat: 'ist', imp: 100, data: '2026-03-01', ben: 'Anna', tra: false },
+    { id: 'c', cat: 'san', imp: 50, data: '2026-03-01', tra: true, docId: 'd1' }
+  ];
+  const A = M.audit(items, { fam: [{ tipo: 'figlio', nome: 'Luca', eta: 20 }], pre: { 2026: { san: 80 } } }, 2026);
+  assert.ok(A.rows[0].iss.some(x => /5 e 18/.test(x.t)), 'età sport');
+  assert.ok(A.rows[1].iss.some(x => /contanti/.test(x.t)) && A.rows[1].iss.some(x => /familiari a carico/.test(x.t)), 'contanti e familiare');
+  assert.ok(!A.rows[2].iss.some(x => x.g === 'err'), 'sanitaria documentata ok');
+  assert.equal(A.mod.length, 1, 'modifica rispetto al precompilato');
+  assert.equal(M.conservaFino(2026), '31/12/2032');
+  console.log('Controllo fiscale: test superati');
+}
