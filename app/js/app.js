@@ -72,7 +72,7 @@ const edEdit=ev=>{const el=ev.target;const tr=el.closest('[data-ed]');if(!tr||!e
   tr.querySelector('[data-rata]').textContent=eur(edRata(e));const pi=tr.querySelector('[data-k="perc"]');pi.placeholder=edPercDef(e);
   if(ev.type==='change'&&(k==='tipo'))renderEd();saveProf();render()};
 $('edList').addEventListener('input',edEdit);$('edList').addEventListener('change',edEdit);
-for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{const yb=Y();yb.cu={...(yb.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};saveProf();render()});
+for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{const yb=Y();yb.cu={...(yb.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};if(/^add_com_/.test(el.dataset.cu))yb.cu.addizionale_comunale=(+yb.cu.add_com_acc||0)+(+yb.cu.add_com_saldo||0);saveProf();render()});
 $('anno').addEventListener('change',()=>{fillProf();render()});
 $('fil').addEventListener('change',render);
 $('q').addEventListener('input',render);
@@ -158,7 +158,7 @@ async function importPre(d){const P=d.estr.precompilato||{},ya=+P.anno_redditi||
   if(num(c.reddito_lavoro_dipendente)!==null)yb.red=Math.round(num(c.reddito_lavoro_dipendente));
   if(num(c.giorni_lavoro)!==null)yb.gg=num(c.giorni_lavoro);
   if(num(P.altri_redditi))yb.altri=num(P.altri_redditi);if(num(P.oneri_deducibili))yb.ded=num(P.oneri_deducibili);
-  yb.cu={...(yb.cu||{}),ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:num(c.addizionale_comunale),acconto_comunale_succ:num(c.acconto_comunale_succ),ti_erogato:num(c.ti_erogato),docId:d.id};
+  yb.cu={...(yb.cu||{}),ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:num(c.add_com_acconto)!==null||num(c.add_com_saldo)!==null?(num(c.add_com_acconto)||0)+(num(c.add_com_saldo)||0):num(c.addizionale_comunale),add_com_acc:num(c.add_com_acconto),add_com_saldo:num(c.add_com_saldo),acconto_comunale_succ:num(c.acconto_comunale_succ),ti_erogato:num(c.ti_erogato),docId:d.id};
   const ce=P.cedolare||{};if(num(ce.canoni_21))yb.ced21=num(ce.canoni_21);if(num(ce.canoni_10))yb.ced10=num(ce.canoni_10);if(num(ce.acconti_versati))yb.cedAcc=num(ce.acconti_versati);
   const fam=(P.familiari||[]).filter(f=>['coniuge','figlio','altro'].includes(f.tipo));
   if(fam.length&&!(S.prof.fam||[]).length)S.prof.fam=fam.map(f=>({tipo:f.tipo,nome:f.nome||'',eta:num(f.eta),mesi:num(f.mesi)??12,perc:num(f.perc)||100}));
@@ -232,7 +232,7 @@ $('docList').addEventListener('click',async e=>{
   if(ds.cu){const c=d.estr.cu||{};const ya=+d.estr.anno;if(ya===2025||ya===2026)$('anno').value=String(ya);const p=Y();
     if(num(c.reddito_lavoro_dipendente)!==null)p.red=Math.round(num(c.reddito_lavoro_dipendente));
     if(num(c.giorni_lavoro)!==null)p.gg=num(c.giorni_lavoro);
-    p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),ti_erogato:num(c.trattamento_integrativo_erogato),docId:d.id};
+    p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),add_com_acc:num(c.acconto_addizionale_comunale),add_com_saldo:num(c.saldo_addizionale_comunale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),ti_erogato:num(c.trattamento_integrativo_erogato),docId:d.id};
     d.cuApplied=true;fillProf();saveProf();await saveDoc(d);renderDocs();render();toast('Dati della CU salvati per l\'anno '+$('anno').value,false)}
   if(ds.add){const rows=[...$('docList').querySelectorAll(`tr[data-doc="${CSS.escape(d.id)}"]`)];const done=new Set(d.done||[]);let n=0;
     for(const tr of rows){if(!tr.querySelector('.sel').checked)continue;const imp=parseFloat(tr.querySelector('.pi').value);if(!(imp>0))continue;const i=+tr.dataset.i;const s=d.estr.spese[i]||{};
@@ -257,10 +257,10 @@ $('ctlList').addEventListener('click',async e=>{const b=e.target.closest('button
 /* facsimile 730 */
 for(const el of document.querySelectorAll('[data-an]'))el.addEventListener('input',()=>{S.prof.anag={...(S.prof.anag||{}),[el.dataset.an]:el.dataset.an==='cf'?el.value.toUpperCase():el.value};saveProf()});
 const fillAn=()=>{for(const el of document.querySelectorAll('[data-an]'))el.value=(S.prof.anag||{})[el.dataset.an]||''};
-const modHtml=()=>M.modello(S.items,S.prof,+$('anno').value);
+const modHtml=()=>M.modello(S.items,S.prof,+$('anno').value,S.docs);
 $('modShow').addEventListener('click',()=>{const f=$('modFrame');f.srcdoc=modHtml();f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})});
 $('modPdf').addEventListener('click',async()=>{const b=$('modPdf');b.disabled=true;b.textContent='Preparo il PDF…';
-  try{const jsPDF=await M.pdfLib();const buf=M.modelloPdf(jsPDF,S.items,S.prof,+$('anno').value);await save('730-facsimile-redditi-'+$('anno').value+'.pdf',buf,'application/pdf')}
+  try{const jsPDF=await M.pdfLib();const buf=M.modelloPdf(jsPDF,S.items,S.prof,+$('anno').value,S.docs);await save('730-facsimile-redditi-'+$('anno').value+'.pdf',buf,'application/pdf')}
   catch(e){toast('PDF non riuscito: '+((e&&e.message)||e),false)}finally{b.disabled=false;b.textContent='Scarica in PDF'}});
 $('modDl').addEventListener('click',()=>save('730-facsimile-redditi-'+$('anno').value+'.html',modHtml(),'text/html'));
 $('anno').addEventListener('change',()=>{if(!$('modFrame').hidden)$('modFrame').srcdoc=modHtml()});

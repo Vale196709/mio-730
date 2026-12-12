@@ -84,7 +84,13 @@ console.log('Tutti i test superati');
 }
 {
   require('../app/js/modello.js');
-  const h = M.modello([{ cat: 'spo', imp: 250, data: '2026-02-01', ben: 'Luca', tra: true }], { y: { 2026: { red: 30000 } } }, 2026);
-  assert.ok(h.includes('BOZZA NON UFFICIALE') && h.includes('<td>16</td>'), 'facsimile con codice 16');
+  const items = [{ cat: 'spo', imp: 250, data: '2026-02-01', ben: 'Luca', tra: true }, { cat: 'san', imp: 900, data: '2026-02-01', tra: true }];
+  const prof = { y: { 2026: { red: 30000, cu: { ritenute_irpef: 5000 } } } };
+  const h = M.modello(items, prof, 2026);
+  assert.ok(h.includes('BOZZA NON UFFICIALE') && h.includes('>16</b>'), 'facsimile con codice 16');
+  const docs = [{ estr: { precompilato: { anno_redditi: 2026, quadro_c: { reddito_lavoro_dipendente: 30000, ritenute_irpef: 5000 }, oneri: [{ cat: 'san', imp: 700 }, { cat: 'spo', imp: 250 }] } } }];
+  const D = M.modelloData(items, prof, 2026, docs);
+  const diffs = D.sec.flatMap(s => s.rows).filter(r => r.cols.some(c => c.d)).map(r => r.code);
+  assert.deepEqual(diffs, ['E1'], 'solo le sanitarie differiscono dal precompilato');
   console.log('Facsimile: test superati');
 }
