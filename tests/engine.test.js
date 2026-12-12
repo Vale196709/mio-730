@@ -94,3 +94,18 @@ console.log('Tutti i test superati');
   assert.deepEqual(diffs, ['E1'], 'solo le sanitarie differiscono dal precompilato');
   console.log('Facsimile: test superati');
 }
+
+{ // immobili, deducibili, quadro D e F
+  const F = M.fabbricati([{ uso: 1, rend: 1000 }, { uso: 3, rend: 1000, can: 6000, perc: 50 }, { uso: 3, rend: 500, can: 4800, ced: true }, { uso: 8, rend: 800, can: 5000, ata: true }, { uso: 2, rend: 600, stesso: true }]);
+  near(F.irpef, 2850 + 3325 + 315, 'fabbricati: libero 95% canone, concordato -30%, a disposizione 50%');
+  near(F.ced21, 4800, 'cedolare 21%');
+  const d = M.deducibili({ e23: 2000, e24: 2000, e27: 4000, prevCU: 1905.18, e36: 9000 }, 50000);
+  near(d.tot, 1549.37 + 1032.91 + (5164.57 - 1905.18) + 5000, 'limiti oneri deducibili');
+  const base = { y: { 2025: { red: 40000, cu: { ritenute_irpef: 9000 } } } };
+  const L0 = M.liquida([], base, 2025);
+  const L1 = M.liquida([], { y: { 2025: { red: 40000, cu: { ritenute_irpef: 9000 }, accF24: 100, eccIrpef: 50, dOcc: 1000, ritD: 200, imm: [{ uso: 3, rend: 500, can: 4800, ced: true }] } } }, 2025);
+  near(L1.rc, L0.rc + 1000, 'quadro D nel reddito, cedolare fuori');
+  near(L1.cedImp, 1008, 'cedolare da immobili');
+  assert.ok(Math.abs((L1.irpefSaldo) - (L1.netta - 9200 - 150)) < 0.01, 'acconti ed eccedenze sottratti');
+  console.log('Immobili, deducibili, quadri D e F: test superati');
+}

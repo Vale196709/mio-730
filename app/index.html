@@ -104,20 +104,41 @@
       <div><label for="cu_ti">Trattamento integrativo ricevuto (punto 391)</label><input id="cu_ti" data-cu="ti_erogato" type="number" min="0" step="0.01" inputmode="decimal"></div>
       <div><label for="cu_dat">Datore di lavoro</label><input id="cu_dat" data-cu="datore"></div>
     </div>
-    <h3 class="h3">Altri redditi, deduzioni, detrazioni</h3>
-    <div class="grid">
-      <div><label for="altri">Altri redditi (fabbricati, altri)</label><input id="altri" type="number" min="0" step="1" inputmode="decimal"></div>
-      <div><label for="ded">Oneri deducibili (es. previdenza complementare)</label><input id="ded" type="number" min="0" step="0.01" inputmode="decimal"></div>
-      <div><label for="altreDet">Altre detrazioni (es. rate bonus edilizi)</label><input id="altreDet" type="number" min="0" step="0.01" inputmode="decimal"></div>
-    </div>
-    <label class="chk"><input id="mpre" type="checkbox" checked> Mutuo stipulato entro il 31/12/2024</label>
-    <label class="chk"><input id="mut2021" type="checkbox"> Mutuo stipulato entro il 31/12/2021 (conta per il trattamento integrativo)</label>
-    <h3 class="h3">Affitti con cedolare secca</h3>
-    <div class="grid">
-      <div><label for="ced21">Canoni annui al 21% (€)</label><input id="ced21" type="number" min="0" step="1" inputmode="decimal"></div>
-      <div><label for="ced10">Canoni concordati al 10% (€)</label><input id="ced10" type="number" min="0" step="1" inputmode="decimal"></div>
-      <div><label for="cedAcc">Acconti cedolare già versati (€)</label><input id="cedAcc" type="number" min="0" step="0.01" inputmode="decimal"></div>
-    </div>
+    <p class="note" style="margin-top:16px">Gli altri quadri si aprono solo se ti servono. Un riquadro con dati mostra il totale accanto al titolo.</p>
+    <details class="q730" id="dImm"><summary>Immobili e affitti <span>quadro B</span><b data-sum="imm"></b></summary>
+      <p class="note">Un rigo per ogni immobile, abitazione principale compresa. La rendita è nella visura catastale (non rivalutata). Gli immobili non affittati pagano l'IMU al posto dell'IRPEF, salvo le case a disposizione nello stesso comune dell'abitazione principale.</p>
+      <div id="immList"></div><div class="row"><button type="button" class="ghost" id="addImm">Aggiungi immobile</button></div>
+      <h3 class="h3">Cedolare secca inserita come totale</h3>
+      <div class="grid"><div><label for="ced21">Canoni annui al 21% (€)</label><input id="ced21" type="number" min="0" step="1" inputmode="decimal"></div><div><label for="ced10">Canoni concordati al 10% (€)</label><input id="ced10" type="number" min="0" step="1" inputmode="decimal"></div><div><label for="cedAcc">Acconti cedolare già versati (€)</label><input id="cedAcc" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+      <div class="grid" style="margin-top:12px"><div><label for="altri">Altri redditi IRPEF inseriti come totale (€)</label><input id="altri" type="number" min="0" step="1" inputmode="decimal"></div></div>
+    </details>
+    <details class="q730" id="dPrev"><summary>Previdenza e oneri deducibili <span>quadro E, sezione II</span><b data-sum="ded"></b></summary>
+      <p class="note">Riducono il reddito imponibile. La previdenza complementare trattenuta dal datore è già dedotta nella CU (punto 412): qui va solo quella versata da te, e l'app applica il limite di 5.164,57 € complessivo. Le polizze vita, infortuni e non autosufficienza sono detrazioni: si registrano tra le spese.</p>
+      <div class="grid">
+        <div><label for="e21">E21 Contributi previdenziali e assistenziali (riscatto laurea, contributi volontari)</label><input id="e21" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="e22">E22 Assegno periodico al coniuge separato</label><input id="e22" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="e23">E23 Contributi per colf e badanti (max 1.549,37 €)</label><input id="e23" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="e24">E24 Erogazioni a istituzioni religiose (max 1.032,91 €)</label><input id="e24" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="e26">E26 Altri oneri deducibili</label><input id="e26" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="e27">E27 Previdenza complementare versata da te</label><input id="e27" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="prevCU">Previdenza complementare già dedotta nella CU (punto 412)</label><input id="prevCU" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="e36">E36 Erogazioni a enti del Terzo settore (max 10% del reddito)</label><input id="e36" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="ded">Altri oneri deducibili inseriti come totale</label><input id="ded" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      </div>
+    </details>
+    <details class="q730" id="dPrec"><summary>Anno precedente: acconti, eccedenze, crediti <span>quadri F e G</span><b data-sum="prec"></b></summary>
+      <p class="note">Solo se hai versato acconti da solo con F24, o se il 730 dell'anno prima ha lasciato un credito non rimborsato. Gli acconti trattenuti in busta paga sono già nelle ritenute della CU. Le rate dei bonus casa in corso sono nella sezione Bonus casa.</p>
+      <div class="grid"><div><label for="accF24">Acconti IRPEF versati con F24</label><input id="accF24" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="eccIrpef">Eccedenza IRPEF dal 730 precedente</label><input id="eccIrpef" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="eccReg">Eccedenza addizionale regionale</label><input id="eccReg" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="eccCom">Eccedenza addizionale comunale</label><input id="eccCom" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="crediti">Crediti d'imposta (quadro G, es. riacquisto prima casa, Art bonus)</label><input id="crediti" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+    </details>
+    <details class="q730" id="dAltri"><summary>Altri redditi <span>quadro D</span><b data-sum="d"></b></summary>
+      <p class="note">Redditi senza CU di lavoro dipendente: prestazioni occasionali, diritti d'autore, redditi di capitale non tassati alla fonte.</p>
+      <div class="grid"><div><label for="dCap">D1 Redditi di capitale</label><input id="dCap" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="dAut">D2 Lavoro autonomo non abituale, diritti d'autore</label><input id="dAut" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="dDiv">D4 Redditi diversi</label><input id="dDiv" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="dOcc">D5 Attività commerciali occasionali</label><input id="dOcc" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="ritD">Ritenute d'acconto su questi redditi</label><input id="ritD" type="number" min="0" step="0.01" inputmode="decimal"></div><div><label for="sepD7">D7 Rimborsi di spese detratte in anni precedenti (tassazione separata)</label><input id="sepD7" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+    </details>
+    <details class="q730" id="dDet"><summary>Mutuo e altre detrazioni <span>quadro E</span></summary>
+      <div class="grid" style="margin-top:8px"><div><label for="altreDet">Altre detrazioni inserite come totale</label><input id="altreDet" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+      <label class="chk"><input id="mpre" type="checkbox" checked> Mutuo stipulato entro il 31/12/2024</label>
+      <label class="chk"><input id="mut2021" type="checkbox"> Mutuo stipulato entro il 31/12/2021 (conta per il trattamento integrativo)</label>
+    </details>
   </section>
 
   <section id="familiari">

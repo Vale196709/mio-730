@@ -26,14 +26,36 @@ $('anno').value=String(Math.min(2026,Math.max(2025,new Date().getFullYear()-1)))
 $('fs').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast('Qui la pagina intera non è consentita: apri l\'app con "Apri in una nuova scheda" dal menu dell\'artifact',false)}});
 document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Esci da tutta pagina':'Tutta pagina'});
 
-const NUMS=['red','gg','altri','ded','altreDet','ced21','ced10','cedAcc'];
+const NUMS=['red','gg','altri','ded','altreDet','ced21','ced10','cedAcc','accF24','eccIrpef','eccReg','eccCom','crediti','sepD7','e21','e22','e23','e24','e26','e27','prevCU','e36','dCap','dAut','dDiv','dOcc','ritD'];
+const usoOpts=v=>Object.entries(M.USI).map(([k,n])=>`<option value="${k}"${+k===+v?' selected':''}>${k} · ${esc(n)}</option>`).join('');
+function renderImm(){const im=Y().imm||[];const F=M.fabbricati(im);
+  $('immList').innerHTML=im.map((x,i)=>{const u=+x.uso||1,aff=u===3||u===8,R=F.rows[i]||{};return `<div class="prop" data-im="${i}"><div class="grid">
+    <div><label>Descrizione</label><input data-k="des" value="${esc(x.des||'')}" placeholder="es. via Roma 1, box"></div>
+    <div><label>Utilizzo (colonna 2)</label><select data-k="uso">${usoOpts(u)}</select></div>
+    <div><label>Rendita catastale (€, non rivalutata)</label><input data-k="rend" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(x.rend??'')}"></div>
+    <div><label>Giorni di possesso</label><input data-k="gg" type="number" min="0" max="365" value="${esc(x.gg??'')}" placeholder="365"></div>
+    <div><label>Percentuale di possesso</label><input data-k="perc" type="number" min="0" max="100" step="0.01" value="${esc(x.perc??'')}" placeholder="100"></div>
+    <div><label>Codice comune</label><input data-k="com" value="${esc(x.com||'')}" placeholder="H501"></div>
+    ${aff?`<div><label>Canone annuo totale (€)</label><input data-k="can" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(x.can??'')}"></div>`:''}
+  </div>
+  ${aff?`<label class="chk"><input data-k="ced" type="checkbox" ${x.ced?'checked':''}> Cedolare secca (${u===8?'10%':'21%'})</label>${u===8?`<label class="chk"><input data-k="ata" type="checkbox" ${x.ata!==false?'checked':''}> Comune ad alta tensione abitativa (Roma sì)</label>`:''}`:''}
+  ${u===2?`<label class="chk"><input data-k="stesso" type="checkbox" ${x.stesso?'checked':''}> Nello stesso comune dell'abitazione principale</label>`:''}
+  <div class="row" style="justify-content:space-between;margin-top:4px"><span>${R.c21||R.c10?'Canone in cedolare: <strong>'+eur(R.c21+R.c10)+'</strong>':'Reddito IRPEF: <strong>'+eur(R.r||0)+'</strong>'}</span><button class="link" data-rmim="${i}">Rimuovi</button></div></div>`}).join('')||'<p class="note">Nessun immobile.</p>'}
+$('addImm').addEventListener('click',()=>{const b=Y();b.imm=[...(b.imm||[]),{uso:(b.imm||[]).length?3:1,rend:'',gg:'',perc:'',des:''}];renderImm();saveProf();render()});
+$('immList').addEventListener('click',e=>{const b=e.target.closest('button[data-rmim]');if(!b)return;const y=Y();y.imm=(y.imm||[]).filter((_,i)=>i!==+b.dataset.rmim);renderImm();saveProf();render()});
+const immEdit=ev=>{const el=ev.target,box=el.closest('[data-im]');if(!box||!el.dataset.k)return;const x=(Y().imm||[])[+box.dataset.im];if(!x)return;const k=el.dataset.k;
+  x[k]=el.type==='checkbox'?el.checked:(k==='des'||k==='com')?el.value:(el.value===''?'':num(el.value));
+  saveProf();render();if(ev.type==='change')renderImm()};
+$('immList').addEventListener('input',immEdit);$('immList').addEventListener('change',immEdit);
+function sums(L){const s=(k,v)=>{const e=document.querySelector(`[data-sum="${k}"]`);if(e)e.textContent=v>0.004?eur(v):''};
+  s('imm',L.fab.irpef+L.fab.ced21+L.fab.ced10+(+Y().altri||0)+(+Y().ced21||0)+(+Y().ced10||0));s('ded',L.ded);s('prec',L.accF24+L.eccIrpef+L.eccReg+L.eccCom+(+Y().crediti||0));s('d',L.redD+(+Y().sepD7||0))}
 $('regRows').innerHTML=[0,1,2,3].map(i=>`<div><label for="rl${i}">Scaglione ${i+1}: fino a (€)</label><input id="rl${i}" data-reg="${i},0" type="number" min="0" step="1" inputmode="decimal" placeholder="${i?'':'15000'}"></div><div><label for="ra${i}">Aliquota (%)</label><input id="ra${i}" data-reg="${i},1" type="number" min="0" max="5" step="0.01" inputmode="decimal" placeholder="${i?'':'1,23'}"></div>`).join('');
 $('apreset').innerHTML=Object.entries(M.ADD_PRESETS||{}).map(([k,v])=>`<option value="${esc(k)}">${esc(v.nome)}: aliquote preimpostate</option>`).join('')+'<option value="">Altra residenza: inserisco io le aliquote</option>';
 const presetOf=()=>{const v=(S.prof.add||{}).preset;return v===undefined?'lazio-roma':v};
 function showPreset(){const k=presetOf();$('apreset').value=k;$('addManual').hidden=!!k;const pr=k&&M.ADD_PRESETS[k];
   $('presetNote').textContent=pr?'Regionale: 1,73% fino a 15.000 € e 3,33% oltre, ma 1,73% su tutto se l\'imponibile non supera 28.000 €; 60 € di detrazione appena sopra. Comunale: 0,9% con esenzione fino a 14.000 €.':''}
 $('apreset').addEventListener('change',()=>{S.prof.add={...(S.prof.add||{}),preset:$('apreset').value};showPreset();saveProf();render()});
-function fillProf(){showPreset();const p=S.prof,yb=Y();for(const id of NUMS)$(id).value=yb[id]??'';if(!yb.gg&&yb.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;$('mut2021').checked=!!p.mut2021;
+function fillProf(){showPreset();renderImm();const p=S.prof,yb=Y();for(const id of NUMS)$(id).value=yb[id]??'';if(!yb.gg&&yb.gg!==0)$('gg').value=365;$('mpre').checked=p.mpre!==false;$('mut2021').checked=!!p.mut2021;
   for(const el of document.querySelectorAll('[data-cu]'))el.value=(yb.cu||{})[el.dataset.cu]??'';
   const ad=p.add||{};for(const el of document.querySelectorAll('[data-add]'))el.value=ad[el.dataset.add]??'';
   for(const el of document.querySelectorAll('[data-reg]')){const [i,j]=el.dataset.reg.split(',').map(Number);el.value=((ad.reg||[])[i]||[])[j]??''}
@@ -80,7 +102,7 @@ $('fil').addEventListener('change',render);
 $('q').addEventListener('input',render);
 
 function render(){
-  const L=M.liquida(S.items,S.prof,+$('anno').value), R=L.oneri;
+  const L=M.liquida(S.items,S.prof,+$('anno').value), R=L.oneri;sums(L);
   $('fDet').textContent=eur0(R.det);
   if(L.rc){$('fRimL').textContent=L.risultato<=0?'Rimborso stimato':'Da pagare (stima)';$('fRim').textContent=eur0(Math.abs(L.risultato));
     $('fCap').textContent='IRPEF lorda '+eur0(L.lorda)+', detrazioni totali '+eur0(L.detTot)+(L.perse>0.5?' (in parte non utilizzabili)':'');$('fBar').style.width=(L.lorda?Math.min(100,L.detTot/L.lorda*100):100)+'%'}
@@ -88,7 +110,7 @@ function render(){
   const sgn=v=>v>0.005?'Da pagare '+eur(v):v<-0.005?'A credito '+eur(-v):eur(0);
   const LR=[['Reddito complessivo',eur(L.rc)],L.ded?['Oneri deducibili','− '+eur(L.ded)]:null,['Reddito imponibile',eur(L.base)],['IRPEF lorda',eur(L.lorda)],
     ['Detrazione lavoro dipendente','− '+eur(L.dLav),'sub'],L.dFam.tot?['Detrazioni familiari a carico','− '+eur(L.dFam.tot),'sub']:null,['Detrazioni per oneri e bonus casa (quadro E)','− '+eur(R.det),'sub'],L.altreDet?['Altre detrazioni','− '+eur(L.altreDet),'sub']:null,
-    ['IRPEF netta',eur(L.netta)],['Ritenute IRPEF (CU)','− '+eur(L.rit),'sub'],['Saldo IRPEF',sgn(L.irpefSaldo)],
+    ['IRPEF netta',eur(L.netta)],L.crediti?['Crediti d\'imposta (quadro G)','− '+eur(L.crediti),'sub']:null,['Ritenute IRPEF (CU)','− '+eur(L.rit),'sub'],L.accF24?['Acconti versati con F24 (quadro F)','− '+eur(L.accF24),'sub']:null,L.eccIrpef?['Eccedenza IRPEF anno precedente (quadro F)','− '+eur(L.eccIrpef),'sub']:null,['Saldo IRPEF',sgn(L.irpefSaldo)],
     (L.ti||L.tiErog)?['Trattamento integrativo spettante',eur(L.ti),'sub']:null,(L.ti||L.tiErog)?['Trattamento integrativo già ricevuto',eur(L.tiErog),'sub']:null,(L.ti||L.tiErog)?['Saldo trattamento integrativo',sgn(L.tiSaldo)]:null,
     L.cedImp?['Cedolare secca dovuta',eur(L.cedImp),'sub']:null,L.cedImp?['Saldo cedolare secca',sgn(L.cedSaldo)]:null,L.cedAccNext?['Acconto cedolare anno dopo',eur(L.cedAccNext)]:null,
     ['Addizionale regionale dovuta',eur(L.regDov),'sub'],['Saldo addizionale regionale',sgn(L.regSaldo)],['Addizionale comunale dovuta',eur(L.comDov),'sub'],['Saldo addizionale comunale',sgn(L.comSaldo)],
@@ -163,7 +185,13 @@ async function importPre(d){const P=d.estr.precompilato||{},ya=+P.anno_redditi||
   if(num(P.altri_redditi))yb.altri=num(P.altri_redditi);if(num(P.oneri_deducibili))yb.ded=num(P.oneri_deducibili);
   const nn=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==null&&v!==undefined));
   yb.cu={...(yb.cu||{}),...nn({ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:num(c.add_com_acconto)!==null||num(c.add_com_saldo)!==null?(num(c.add_com_acconto)||0)+(num(c.add_com_saldo)||0):num(c.addizionale_comunale),add_com_acc:num(c.add_com_acconto),add_com_saldo:num(c.add_com_saldo),acconto_comunale_succ:num(c.acconto_comunale_succ),ti_erogato:num(c.ti_erogato)}),docId:d.id};
-  const ce=P.cedolare||{};if(num(ce.canoni_21))yb.ced21=num(ce.canoni_21);if(num(ce.canoni_10))yb.ced10=num(ce.canoni_10);if(num(ce.acconti_versati))yb.cedAcc=num(ce.acconti_versati);
+  const im=(P.immobili||[]).filter(x=>num(x.rend)!==null||num(x.can)!==null);
+  if(im.length&&!(yb.imm||[]).length){yb.imm=im.map(x=>({des:x.des||'',rend:num(x.rend)??'',uso:M.USI[num(x.uso)]?num(x.uso):9,gg:num(x.gg)??'',perc:num(x.perc)??'',can:num(x.can)??'',com:x.com||'',ced:!!x.ced}));if(num(P.altri_redditi))yb.altri=Math.max(0,Math.round((num(P.altri_redditi)-M.fabbricati(yb.imm).irpef)*100)/100)||'';var immCed=im.some(x=>x.ced)}
+  const dg=P.deducibili||{};for(const [k,s] of [['e21','e21'],['e22','e22'],['e23','e23'],['e24','e24'],['e26','e26'],['e27','e27_versati'],['prevCU','e27_dedotti_cu'],['e36','e36']])if(num(dg[s]))yb[k]=num(dg[s]);
+  if(Object.keys(dg).some(k=>num(dg[k])))delete yb.ded;
+  const ec=P.eccedenze||{};if(num(ec.irpef))yb.eccIrpef=num(ec.irpef);if(num(ec.add_reg))yb.eccReg=num(ec.add_reg);if(num(ec.add_com))yb.eccCom=num(ec.add_com);
+  if(num(P.acconti_f24))yb.accF24=num(P.acconti_f24);if(num(P.crediti_g))yb.crediti=num(P.crediti_g);if(num(P.tassazione_separata_d7))yb.sepD7=num(P.tassazione_separata_d7);
+  const ce=immCed?{acconti_versati:(P.cedolare||{}).acconti_versati}:(P.cedolare||{});if(num(ce.canoni_21))yb.ced21=num(ce.canoni_21);if(num(ce.canoni_10))yb.ced10=num(ce.canoni_10);if(num(ce.acconti_versati))yb.cedAcc=num(ce.acconti_versati);
   const fam=(P.familiari||[]).filter(f=>['coniuge','figlio','altro'].includes(f.tipo));
   if(fam.length&&!(S.prof.fam||[]).length)S.prof.fam=fam.map(f=>({tipo:f.tipo,nome:f.nome||'',eta:num(f.eta),mesi:num(f.mesi)??12,perc:num(f.perc)||100}));
   const ed=S.prof.edil||[];for(const b of (P.bonus_casa||[])){const it={tipo:M.EDIL[b.tipo]?b.tipo:'altro',des:b.des||'',anno:num(b.anno),imp:num(b.imp)||0,pc:true,perc:num(b.perc)??'',rate:num(b.rate)??'',docId:d.id};

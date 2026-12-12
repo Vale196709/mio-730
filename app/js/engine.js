@@ -74,14 +74,34 @@ M.addReg=function(base,sc,o){o=o||{};
   for(const [lim,a] of list){if(base>prev)t+=(Math.min(base,lim)-prev)*a/100;prev=lim}
   if(o.detr&&base>o.detr[0]&&base<=o.detr[1])t-=o.detr[2];return Math.max(0,t)};
 M.addCom=function(base,aliq,esenz){if(!(+aliq>0))return 0;if(+esenz>0&&base<=+esenz)return 0;return base*(+aliq)/100};
-M.YK=['red','gg','altri','ded','altreDet','cu','ced21','ced10','cedAcc'];
+M.YK=['red','gg','altri','ded','altreDet','cu','ced21','ced10','cedAcc','accF24','eccIrpef','eccReg','eccCom','crediti','sepD7','imm','e21','e22','e23','e24','e26','e27','prevCU','e36','dCap','dAut','dDiv','dOcc','ritD'];
+/* Utilizzo degli immobili (quadro B, colonna 2) */
+M.USI={1:'Abitazione principale',2:'A disposizione',3:'Affittato a canone libero',8:'Affittato a canone concordato',9:'Altro (comodato, pertinenza, ecc.)'};
+/* Reddito dei fabbricati: per i non affittati soggetti a IMU non c'è IRPEF, salvo le abitazioni a disposizione nello stesso comune dell'abitazione principale (50%) */
+M.fabbricati=function(imm){let irpef=0,ced21=0,ced10=0;const rows=[];
+  for(const im of (imm||[])){const rend=+im.rend||0,gg=Math.min(+im.gg||365,365),pp=(im.perc===''||im.perc==null?100:+im.perc)/100,can=(+im.can||0)*pp,uso=+im.uso||1;
+    const rr=rend*1.05*gg/365*pp;let r=0,c21=0,c10=0;
+    if(uso===1)r=0;
+    else if(uso===2)r=im.stesso?rr*.5:0;
+    else if(uso===3||uso===8){if(im.ced){if(uso===8)c10=can;else c21=can}else r=Math.max(rr,uso===8?can*.95*(im.ata!==false?.7:1):can*.95)}
+    else r=0;
+    irpef+=r;ced21+=c21;ced10+=c10;rows.push({im,r,c21,c10})}
+  return {irpef,ced21,ced10,rows}};
+/* Oneri deducibili dettagliati (quadro E, sezione II) con i limiti di legge */
+M.deducibili=function(p,rc){const v=k=>+p[k]||0;
+  const prev=Math.max(0,Math.min(v('e27'),5164.57-v('prevCU')));
+  const r={e21:v('e21'),e22:v('e22'),e23:Math.min(v('e23'),1549.37),e24:Math.min(v('e24'),1032.91),e26:v('e26'),e27:prev,e36:Math.min(v('e36'),rc*.1)};
+  r.tot=Object.values(r).reduce((a,b)=>a+b,0);return r};
 M.liquida=function(items,prof,y){
   prof={...prof,...(((prof.y||{})[y])||{})};
   const fam=prof.fam||[];
   const p={...prof,fig:fam.length?fam.filter(f=>f.tipo==='figlio').length:(+prof.fig||0),dis:prof.dis||fam.some(f=>f.tipo==='figlio'&&f.disab)};
-  const redLav=+prof.red||0, altri=+prof.altri||0, ded=+prof.ded||0;
+  const fab=M.fabbricati(prof.imm);
+  const redD=(+prof.dCap||0)+(+prof.dAut||0)+(+prof.dDiv||0)+(+prof.dOcc||0); // quadro D
+  const redLav=+prof.red||0, altri=(+prof.altri||0)+fab.irpef+redD;
   const rc=redLav+altri;                       // reddito complessivo
-  const ced21=+prof.ced21||0, ced10=+prof.ced10||0;
+  const dd=M.deducibili(prof,rc), ded=(+prof.ded||0)+dd.tot;
+  const ced21=(+prof.ced21||0)+fab.ced21, ced10=(+prof.ced10||0)+fab.ced10;
   const rcDet=rc+ced21+ced10;                  // i canoni in cedolare contano per le soglie delle detrazioni
   const base=Math.max(0,rc-ded);               // imponibile
   const oneri=M.compute(items,{...p,red:rcDet},y);
@@ -102,8 +122,11 @@ M.liquida=function(items,prof,y){
   const tiErog=+cu.ti_erogato||0, tiSaldo=tiErog-ti; // >0 da restituire, <0 a credito
   // cedolare secca
   const cedImp=ced21*.21+ced10*.10, cedAcc=+prof.cedAcc||0, cedSaldo=cedImp-cedAcc, cedAccNext=cedImp>51.65?cedImp:0;
-  const rit=+cu.ritenute_irpef||0;
-  const irpefSaldo=netta-rit;                  // >0 debito, <0 credito
+  const rit=(+cu.ritenute_irpef||0)+(+prof.ritD||0);
+  const crediti=Math.min(+prof.crediti||0,netta); // crediti d'imposta del quadro G, fino a capienza
+  const accF24=+prof.accF24||0, eccIrpef=+prof.eccIrpef||0, eccReg=+prof.eccReg||0, eccCom=+prof.eccCom||0; // quadro F
+  const diff=netta-crediti-rit;               // base per gli acconti
+  const irpefSaldo=diff-accF24-eccIrpef;       // >0 debito, <0 credito
   const dovuteAdd=netta>0;                     // addizionali dovute solo se c'è IRPEF netta
   const ad0=prof.add||{}, pk=ad0.preset===undefined?(prof.defPreset||''):ad0.preset, pr=pk&&M.ADD_PRESETS&&M.ADD_PRESETS[pk];
   const pY=pr&&(pr[y]||pr[Math.max(...Object.keys(pr).filter(k=>/^\d+$/.test(k)).map(Number))]);
@@ -111,21 +134,23 @@ M.liquida=function(items,prof,y){
   const ad=pY?{...pY,comNext:pN.com}:ad0;
   const regDov=dovuteAdd?M.addReg(base,ad.reg,ad):0;
   const comDov=dovuteAdd?M.addCom(base,ad.com,ad.esenz):0;
-  const regSaldo=regDov-(+cu.addizionale_regionale||0);
-  const comSaldo=comDov-(+cu.addizionale_comunale||0);
+  const regSaldo=regDov-(+cu.addizionale_regionale||0)-eccReg;
+  const comSaldo=comDov-(+cu.addizionale_comunale||0)-eccCom;
   // acconti per l'anno successivo
-  const accIrpef=irpefSaldo>51.65?irpefSaldo:0;
+  const accIrpef=diff>51.65?diff:0;
   const accComTot=dovuteAdd?M.addCom(base,ad.comNext||ad.com,ad.esenz)*.3:0;
   const accCom=Math.max(0,accComTot-(+cu.acconto_comunale_succ||0));
   const acc1=accIrpef>257.52?accIrpef*.4:0, acc2=accIrpef-acc1;
   const risultato=irpefSaldo+tiSaldo+regSaldo+comSaldo+accIrpef+accCom+cedSaldo+cedAccNext; // >0 da pagare, <0 rimborso
   const warns=[...oneri.warns,...dFam.note];
   if(perse>0.5)warns.push('Detrazioni oltre l\'imposta: '+M.eur(perse)+' non possono essere recuperati (incapienza).');
+  if(+prof.sepD7>0)warns.push('Rimborsi di spese detratte negli anni precedenti ('+M.eur(+prof.sepD7)+', quadro D): sono a tassazione separata, l\'imposta la calcola l\'Agenzia e non è compresa in questa stima.');
+  if(+prof.crediti>crediti+0.5)warns.push('Crediti d\'imposta oltre l\'IRPEF netta: '+M.eur(+prof.crediti-crediti)+' non utilizzati in questa dichiarazione.');
   if(!rit&&redLav)warns.push('Mancano le ritenute IRPEF della CU (punto 21): senza di esse il risultato non è attendibile.');
   if(pY&&pY.nota)warns.push(pY.nota);
   if(!(ad.reg||[]).some(s=>+s[1]>0)&&dovuteAdd)warns.push('Imposta l\'aliquota dell\'addizionale regionale della tua regione.');
   if(tiSaldo>0.5)warns.push('Trattamento integrativo ricevuto in busta paga non spettante: '+M.eur(tiSaldo)+' da restituire.');
-  return {y,rc,rcDet,ti,tiErog,tiSaldo,cedImp,cedAcc,cedSaldo,cedAccNext,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
+  return {y,fab,redD,dd,crediti,accF24,eccIrpef,eccReg,eccCom,diff,sepD7:+prof.sepD7||0,rc,rcDet,ti,tiErog,tiSaldo,cedImp,cedAcc,cedSaldo,cedAccNext,base,ded,lorda,dLav,dFam,oneri,altreDet,detTot,netta,perse,rit,irpefSaldo,regDov,comDov,regSaldo,comSaldo,accIrpef,acc1,acc2,accCom,risultato,warns,cu};
 };
 })(M730);
 

@@ -39,10 +39,19 @@ M.modelloData=function(items,prof,y,docs){
     return {code:String(i+1),label:'',cols:[col(1,'Relazione',rel,o),col(2,'Codice fiscale / nome',f.nome||'',{w:1.8,...o}),col(3,'Mesi a carico',String(f.mesi??12),o),col(4,'Percentuale',(f.perc||100)+'%',o),col('','Età al 31/12',f.eta??'')]}});
   sec.push({h:'Prospetto dei familiari a carico',rows:famRows.length?famRows:[{code:'',label:'Nessun familiare a carico',cols:[]}],
     note:'C coniuge, F1 primo figlio, F altro figlio, D figlio con disabilità, G genitore o altro ascendente convivente. Per ogni familiare serve il codice fiscale.'});
-  if(nz(yb.ced21)||nz(yb.ced10)){const pc=(P&&P.cedolare)||{};
+  const vuoto=(code,label,cols)=>({code,label,cols:cols.map(([n,l,w])=>col(n,l,'',{w:w||1}))});
+  sec.push({h:'Quadro A: redditi dei terreni',rows:[vuoto('A1','Terreno',[[1,'Reddito dominicale'],[2,'Titolo'],[3,'Reddito agrario'],[4,'Giorni'],[5,'Possesso %']])],note:'Nessun terreno registrato nell\'app.'});
+  const altriB=nz(yb.altri)?{code:'',label:'Altri redditi IRPEF inseriti come totale (fabbricati e quadro D)',cols:[col('','Importo',e2(yb.altri),{num:1,...cmp(yb.altri,P&&P.altri_redditi,has)})]}:null;
+  const imm=yb.imm||[];
+  const immRows=imm.slice(0,6).map((x,i)=>{const u=+x.uso||1,aff=u===3||u===8;return {code:'B'+(i+1),label:(x.des||'')+(x.ced?' (cedolare secca)':''),cols:[col(1,'Rendita catastale',e2(x.rend),{num:1}),col(2,'Utilizzo',String(u)),col(3,'Giorni',String(x.gg||365)),col(4,'Possesso %',String(x.perc===''||x.perc==null?100:x.perc)),col(6,'Canone di locazione',aff?e2(x.can):'',{num:1,w:1.3}),col(9,'Codice comune',x.com||''),col(11,'Cedolare secca',x.ced?'X':'')]}});
+  if(immRows.length){sec.push({h:'Quadro B: redditi dei fabbricati e altri dati',rows:[...immRows,altriB,nz(yb.ced21)||nz(yb.ced10)?{code:'',label:'Canoni in cedolare inseriti come totale',cols:[col('','Canoni al 21%',e2(yb.ced21),{num:1}),col('','Canoni al 10%',e2(yb.ced10),{num:1})]}:null].filter(Boolean),
+    note:'Utilizzo: 1 abitazione principale, 2 a disposizione, 3 locazione a canone libero, 8 canone concordato, 9 altri casi. Colonne da verificare sul modello ufficiale; per i contratti in cedolare servono anche gli estremi di registrazione.'})}
+  else if(!(nz(yb.ced21)||nz(yb.ced10)))sec.push({h:'Quadro B: redditi dei fabbricati e altri dati',rows:[vuoto('B1','Fabbricato',[[1,'Rendita catastale'],[2,'Utilizzo'],[3,'Giorni'],[4,'Possesso %'],[6,'Canone di locazione',1.3]]),altriB].filter(Boolean),
+    note:'Per ogni immobile il modello chiede rendita, utilizzo, giorni, possesso e, se affittato, canone e dati del contratto. L\'abitazione principale non produce reddito ma va indicata.'});
+  else if(nz(yb.ced21)||nz(yb.ced10)){const pc=(P&&P.cedolare)||{};
     sec.push({h:'Quadro B: redditi dei fabbricati (cedolare secca)',rows:[
       nz(yb.ced21)?{code:'B1',label:'Canone libero',cols:[col('','Canone di locazione',e2(yb.ced21),{num:1,...cmp(yb.ced21,pc.canoni_21,has)}),col('','Cedolare secca','21%')]}:null,
-      nz(yb.ced10)?{code:'B2',label:'Canone concordato',cols:[col('','Canone di locazione',e2(yb.ced10),{num:1,...cmp(yb.ced10,pc.canoni_10,has)}),col('','Cedolare secca','10%')]}:null].filter(Boolean),
+      nz(yb.ced10)?{code:'B2',label:'Canone concordato',cols:[col('','Canone di locazione',e2(yb.ced10),{num:1,...cmp(yb.ced10,pc.canoni_10,has)}),col('','Cedolare secca','10%')]}:null,altriB].filter(Boolean),
       note:'Per ogni immobile il modello chiede anche rendita, utilizzo, giorni, possesso e dati del contratto.'})}
   const legacyCom=!nz(cu.add_com_acc)&&!nz(cu.add_com_saldo)&&nz(cu.addizionale_comunale);
   const ggO=has&&nz(Pc.giorni_lavoro)&&+Pc.giorni_lavoro!==+(yb.gg??365)?{d:true,pre:String(Pc.giorni_lavoro)}:{};
@@ -59,7 +68,12 @@ M.modelloData=function(items,prof,y,docs){
     note:legacyCom?"Acconto e saldo dell'addizionale comunale sono stati inseriti come somma: separali nella sezione Redditi (punti 26 e 27 della CU).":''});
   sec.push({sub:'Sezione VI: trattamento integrativo e altri dati',rows:[
     {code:'C14',label:'Tratt. integrativo',cols:[col(1,'Codice (punto 390)',nz(cu.ti_erogato)?'1':''),col(2,'Trattamento integrativo erogato (punto 391)',e2(cu.ti_erogato),{num:1,w:1.6,...cmp(cu.ti_erogato,Pc.ti_erogato,has)})]}]});
-  if(nz(yb.altri))sec.push({h:'Altri redditi (quadri B e D)',rows:[{code:'',label:'Altri redditi IRPEF',cols:[col('','Importo',e2(yb.altri),{num:1,...cmp(yb.altri,P&&P.altri_redditi,has)})]}]});
+  const dR=(code,label,k)=>({code,label,cols:[col(1,'Tipo',''),col(2,'Redditi',e2(yb[k]),{num:1,w:1.3}),col('','Ritenute','')]});
+  sec.push({h:'Quadro D: altri redditi',rows:[
+    dR('D1','Redditi di capitale','dCap'),dR('D2','Lavoro autonomo non abituale','dAut'),dR('D4','Redditi diversi','dDiv'),dR('D5','Attività occasionali e obblighi di fare','dOcc'),
+    nz(yb.ritD)?{code:'',label:'Ritenute d\'acconto sui redditi del quadro D (totale)',cols:[col('','Ritenute',e2(yb.ritD),{num:1})]}:null,
+    {code:'D7',label:'Redditi a tassazione separata',cols:[col(1,'Codice',''),col(2,'Anno',nz(yb.sepD7)?String(y-1):''),col(3,'Reddito (rimborso di oneri detratti)',e2(yb.sepD7),{num:1,w:1.6})]}].filter(Boolean),
+    note:'D7: rimborsi di spese detratte in anni precedenti (es. rimborso dal fondo sanitario di spese già detratte). Il codice del rigo e l\'anno vanno presi dal precompilato o dalle istruzioni.'});
   const e1=g.filter(x=>x.R.r==='E1'), e7=g.filter(x=>x.R.r==='E7'), e8=g.filter(x=>x.R.r==='E8-E10').sort((a,b)=>a.R.cod-b.R.cod);
   const rowsE=[];
   rowsE.push({code:'E1',label:'Spese sanitarie',cols:[col(1,'Spese patologie esenti',''),col(2,'Spese sanitarie',e2(e1.reduce((a,x)=>a+x.imp,0)),{num:1,...catO('san')})]});
@@ -69,22 +83,54 @@ M.modelloData=function(items,prof,y,docs){
   if(has)for(const k of Object.keys(preCat))if(!(myCat[k]>0)&&preCat[k]>0.5&&!['san','mut'].includes(k)){const R=M.RIGO[k];rowsE.push({code:'E8-E10',label:R.d+': nel precompilato, da togliere',cols:[col(1,'Codice spesa',String(R.cod||''),{d:true,pre:String(R.cod||'')}),col(2,'Importo spesa','0,00',{num:1,w:1.6,d:true,pre:e2(preCat[k])})]})}
   sec.push({h:'Quadro E: oneri e spese',sub:"Sezione I: spese per le quali spetta la detrazione d'imposta del 19%, 26%, 30% e 35%",rows:rowsE,
     note:'Importi lordi: franchigie e limiti si applicano nel calcolo. Oltre tre righi E8-E10 si usa un modulo aggiuntivo. Solo spese pagate con mezzi tracciabili, salvo farmaci e prestazioni SSN.'});
-  if(nz(yb.ded))sec.push({sub:'Sezione II: spese e oneri per i quali spetta la deduzione dal reddito',rows:[{code:'E21-E36',label:'Oneri deducibili (es. E27 previdenza complementare)',cols:[col('','Importo',e2(yb.ded),{num:1,...cmp(yb.ded,P&&P.oneri_deducibili,has)})]}]});
+  const dd=L.dd, dedP=has?cmp(L.ded,P&&P.oneri_deducibili,true):{};
+  sec.push({sub:'Sezione II: spese e oneri per i quali spetta la deduzione dal reddito',rows:[
+    {code:'E21',label:'Contributi previdenziali e assistenziali',cols:[col('','Importo',e2(yb.e21),{num:1})]},
+    {code:'E22',label:'Assegno periodico al coniuge',cols:[col('','Importo',e2(yb.e22),{num:1})]},
+    {code:'E23',label:'Contributi per addetti ai servizi domestici',cols:[col('','Importo',e2(yb.e23),{num:1})]},
+    {code:'E24',label:'Erogazioni a istituzioni religiose',cols:[col('','Importo',e2(yb.e24),{num:1})]},
+    {code:'E26',label:'Altri oneri deducibili',cols:[col('','Importo',e2((+yb.e26||0)+(+yb.ded||0)),{num:1})]},
+    {code:'E27',label:'Previdenza complementare',cols:[col('','Dedotti dal sostituto (CU)',e2(yb.prevCU),{num:1}),col('','Non dedotti dal sostituto',''),col('','Versati direttamente',e2(yb.e27),{num:1})]},
+    {code:'E36',label:'Erogazioni liberali a enti del Terzo settore',cols:[col('','Importo',e2(yb.e36),{num:1})]},
+    {code:'',label:'Totale oneri deducibili usati nel calcolo',cols:[col('','Totale',e2(L.ded)||'0,00',{num:1,...dedP})]}],
+    note:'Limiti applicati: colf 1.549,37 €, istituzioni religiose 1.032,91 €, previdenza complementare 5.164,57 € compresa la quota della CU, Terzo settore 10% del reddito.'});
   const ed=(S.edil||[]).map(e=>{const t=M.EDIL[e.tipo]||M.EDIL.altro,a=+e.anno||0,n=+e.rate||t.rate;return {e,t,a,n,rata:y-a+1,perc:(e.perc!==''&&e.perc!=null)?+e.perc:Math.round(t.perc(a,e.pc!==false)*100)}}).filter(x=>x.a&&y>=x.a&&y<x.a+x.n);
   const pb=(P&&P.bonus_casa)||[];
   const inPreB=x=>!has||pb.some(b=>+b.anno===x.a&&Math.abs((+b.imp||0)-(+x.e.imp||0))<1);
   const bRow=(code,x)=>{const o=inPreB(x)?{}:{d:true,pre:'assente'};return {code,label:x.t.n+(x.e.des?', '+x.e.des:''),cols:[col('','Anno',String(x.a),o),col('','N. rata',x.rata+' di '+x.n,o),col('','Importo spesa',e2(x.t.lim?Math.min(+x.e.imp||0,x.t.lim):x.e.imp),{num:1,w:1.3,...o}),col('','Detrazione',x.perc+'%',o)]}};
   const s3=ed.filter(x=>['ristr','sism','barr','sup','altro'].includes(x.e.tipo)), mob=ed.filter(x=>x.e.tipo==='mob'), eco=ed.filter(x=>x.e.tipo==='eco');
-  if(s3.length)sec.push({sub:'Sezione III A: spese per interventi di recupero del patrimonio edilizio',rows:s3.map((x,i)=>bRow(i<3?'E'+(41+i):'E41-E43',x))});
-  if(mob.length)sec.push({sub:'Sezione III C: spese per arredo degli immobili ristrutturati',rows:mob.map(x=>bRow('E57',x))});
-  if(eco.length)sec.push({sub:'Sezione IV: spese per interventi finalizzati al risparmio energetico',rows:eco.map((x,i)=>bRow(i<2?'E'+(61+i):'E61-E62',x))});
+  const bV=code=>vuoto(code,'',[['','Anno'],['','N. rata'],['','Importo spesa',1.3],['','Detrazione']]);
+  sec.push({sub:'Sezione III A: spese per interventi di recupero del patrimonio edilizio',rows:s3.length?s3.map((x,i)=>bRow(i<3?'E'+(41+i):'E41-E43',x)):[bV('E41')]});
+  sec.push({sub:'Sezione III C: spese per arredo degli immobili ristrutturati',rows:mob.length?mob.map(x=>bRow('E57',x)):[bV('E57')]});
+  sec.push({sub:'Sezione IV: spese per interventi finalizzati al risparmio energetico',rows:eco.length?eco.map((x,i)=>bRow(i<2?'E'+(61+i):'E61-E62',x)):[bV('E61')]});
+  sec.push({sub:'Sezione V: detrazioni per inquilini con contratto di locazione',rows:[vuoto('E71','Inquilini',[[1,'Tipologia'],[2,'Numero giorni'],[3,'Percentuale']])]});
+  sec.push({sub:'Sezione VI: altre detrazioni',rows:[nz(yb.altreDet)?{code:'',label:'Altre detrazioni inserite come totale',cols:[col('','Importo detrazione',e2(yb.altreDet),{num:1})]}:vuoto('E81','Altre detrazioni',[['','Importo']])]});
   if(has){const extra=pb.filter(b=>!ed.some(x=>+b.anno===x.a&&Math.abs((+b.imp||0)-(+x.e.imp||0))<1));
     if(extra.length)sec.push({sub:'Bonus casa presenti nel precompilato ma non nell\'app',rows:extra.map(b=>({code:'',label:(M.EDIL[b.tipo]||M.EDIL.altro).n,cols:[col('','Anno',String(b.anno||''),{d:true,pre:String(b.anno||'')}),col('','Importo spesa','0,00',{num:1,d:true,pre:e2(b.imp)})]}))})}
+  sec.push({h:'Quadro F: acconti, ritenute, eccedenze e altri dati',rows:[
+    {code:'F1',label:'Acconti versati con F24',cols:[col('','Acconti IRPEF',e2(yb.accF24),{num:1,w:1.3}),col('','Acconto addizionale comunale',''),col('','Acconti cedolare secca',e2(yb.cedAcc),{num:1})]},
+    {code:'',label:'Eccedenze dal 730 precedente, non rimborsate',cols:[col('','IRPEF',e2(yb.eccIrpef),{num:1}),col('','Addizionale regionale',e2(yb.eccReg),{num:1}),col('','Addizionale comunale',e2(yb.eccCom),{num:1})]}],
+    note:'Gli acconti trattenuti in busta paga non vanno qui: sono già nelle ritenute della CU. Il rigo delle eccedenze va controllato sul modello ufficiale.'});
+  sec.push({h:"Quadro G: crediti d'imposta",rows:[
+    nz(yb.crediti)?{code:'',label:"Crediti d'imposta inseriti come totale (indicali nel rigo corretto)",cols:[col('','Importo',e2(yb.crediti),{num:1})]}:null,
+    vuoto('G1','Riacquisto della prima casa',[['','Credito anno precedente'],['','Credito spettante']]),
+    vuoto('G2','Canoni di locazione non percepiti',[['','Credito']]),
+    vuoto('G3','Reintegro anticipazioni fondi pensione',[['','Somme reintegrate'],['','Credito']]),
+    vuoto('G4','Redditi prodotti all\'estero',[['','Stato'],['','Reddito estero'],['','Imposta estera']]),
+    vuoto('G9','Erogazioni liberali alla cultura (Art bonus)',[['','Erogazioni'],['','Credito']]),
+    vuoto('G15','Altri crediti d\'imposta',[['','Codice'],['','Credito']])].filter(Boolean)});
+  sec.push({h:'Quadro I: imposte da compensare',rows:[vuoto('I1','Credito da usare in compensazione con F24',[['','Codice tributo'],['','Importo']])],
+    note:'Da compilare solo se vuoi usare il rimborso per pagare altre imposte (ad esempio l\'IMU) invece di riceverlo in busta paga.'});
+  sec.push({h:"Quadro K: comunicazione dell'amministratore di condominio",rows:[vuoto('K1','Condominio',[['','Codice fiscale del condominio',1.6],['','Dati catastali',1.6]])],note:'Solo per chi amministra un condominio.'});
+  sec.push({h:"Quadro L: ulteriori dati (residenti a Campione d'Italia)",rows:[vuoto('L1','Redditi in euro',[['','Reddito'],['','Abbattimento']])],note:"Solo per i residenti a Campione d'Italia."});
+  sec.push({h:'Quadro M: redditi soggetti a tassazione separata e ad imposta sostitutiva',rows:[vuoto('M1','Redditi',[[1,'Codice'],[2,'Reddito'],[3,'Ritenute']])],note:'Redditi di capitale esteri e altri redditi senza ritenuta in Italia.'});
+  sec.push({h:'Quadro T: plusvalenze di natura finanziaria',rows:[vuoto('T1','Plusvalenze',[['','Corrispettivo'],['','Costo'],['','Plusvalenza']])],note:'Cessioni di partecipazioni, cripto-attività e altri strumenti finanziari.'});
+  sec.push({h:'Quadro W: investimenti e attività finanziarie all\'estero (IVIE e IVAFE)',rows:[vuoto('W1','Attività estera',[['','Codice'],['','Stato'],['','Valore'],['','Imposta']])],note:'Conti, immobili e investimenti all\'estero.'});
   const Lq=(P&&P.liquidazione)||{};
   const lr=(l,v,pv)=>{const hp=has&&pv!==undefined&&pv!==null&&pv!=='';return {l,v,pre:hp?+pv:null,d:hp&&Math.abs((+v||0)-(+pv||0))>1}};
   const liq=[lr('Reddito complessivo',L.rc,Lq.reddito_complessivo),lr('Oneri deducibili',L.ded),lr('Reddito imponibile',L.base),lr('Imposta lorda',L.lorda,Lq.irpef_lorda),
     lr('Detrazioni per familiari a carico',L.dFam.tot,Lq.det_familiari),lr('Detrazioni per lavoro dipendente',L.dLav,Lq.det_lavoro),lr('Detrazioni per oneri e bonus casa',L.oneri.det+L.altreDet,Lq.det_oneri),
-    lr('Imposta netta',L.netta,Lq.irpef_netta),lr('Ritenute',L.rit,Lq.ritenute),lr('Saldo IRPEF (+ debito, − credito)',L.irpefSaldo,Lq.saldo_irpef),
+    lr('Imposta netta',L.netta,Lq.irpef_netta),lr("Crediti d'imposta",L.crediti),lr('Ritenute',L.rit,Lq.ritenute),lr('Acconti versati',L.accF24),lr('Eccedenza dalla dichiarazione precedente',L.eccIrpef),lr('Saldo IRPEF (+ debito, − credito)',L.irpefSaldo,Lq.saldo_irpef),
     lr('Addizionale regionale dovuta',L.regDov,Lq.addizionale_regionale_dovuta),lr('Addizionale comunale dovuta',L.comDov,Lq.addizionale_comunale_dovuta),
     lr('Trattamento integrativo spettante',L.ti),lr('Cedolare secca dovuta',L.cedImp),
     lr("Acconto IRPEF per l'anno successivo",L.accIrpef,Lq.acconto_irpef),lr('Acconto addizionale comunale',L.accCom,Lq.acconto_comunale),
