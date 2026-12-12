@@ -22,7 +22,9 @@ $('fil').innerHTML='<option value="">Tutte</option>'+catOpts();
 const catNote=()=>{$('catNote').textContent=C[$('cat').value].note};
 $('cat').addEventListener('change',catNote);catNote();
 $('dat').value=today();
-if(new Date().getFullYear()<2026)$('anno').value='2025';
+$('anno').value=String(Math.min(2026,Math.max(2025,new Date().getFullYear()-1))); // la dichiarazione dell'anno in corso riguarda i redditi dell'anno prima
+$('fs').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast('Qui la pagina intera non è consentita: apri l\'app con "Apri in una nuova scheda" dal menu dell\'artifact',false)}});
+document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Esci da tutta pagina':'Tutta pagina'});
 
 const NUMS=['red','gg','altri','ded','altreDet','ced21','ced10','cedAcc'];
 $('regRows').innerHTML=[0,1,2,3].map(i=>`<div><label for="rl${i}">Scaglione ${i+1}: fino a (€)</label><input id="rl${i}" data-reg="${i},0" type="number" min="0" step="1" inputmode="decimal" placeholder="${i?'':'15000'}"></div><div><label for="ra${i}">Aliquota (%)</label><input id="ra${i}" data-reg="${i},1" type="number" min="0" max="5" step="0.01" inputmode="decimal" placeholder="${i?'':'1,23'}"></div>`).join('');
@@ -73,7 +75,7 @@ const edEdit=ev=>{const el=ev.target;const tr=el.closest('[data-ed]');if(!tr||!e
   if(ev.type==='change'&&(k==='tipo'))renderEd();saveProf();render()};
 $('edList').addEventListener('input',edEdit);$('edList').addEventListener('change',edEdit);
 for(const el of document.querySelectorAll('[data-cu]'))el.addEventListener('input',()=>{const yb=Y();yb.cu={...(yb.cu||{}),[el.dataset.cu]:el.type==='number'?num(el.value):el.value};if(/^add_com_/.test(el.dataset.cu))yb.cu.addizionale_comunale=(+yb.cu.add_com_acc||0)+(+yb.cu.add_com_saldo||0);saveProf();render()});
-$('anno').addEventListener('change',()=>{fillProf();render()});
+$('anno').addEventListener('change',()=>{S.prof.anno=$('anno').value;saveProf();fillProf();render()});
 $('fil').addEventListener('change',render);
 $('q').addEventListener('input',render);
 
@@ -147,6 +149,7 @@ $('copy').addEventListener('click',async()=>{
 const TIPI={CU:'Certificazione Unica',precompilato:'730 precompilato',spesa:'Spesa',mutuo:'Certificazione mutuo',bonus_casa:'Bonus casa',altro:'Altro'};
 function prePanel(d){const P=d.estr.precompilato||{},ya=+P.anno_redditi||+d.estr.anno||0,Lq=P.liquidazione||{};
   let h=`<div class="prop"><strong>730 precompilato, redditi ${esc(ya||'?')}</strong>`;
+  if(P.sintesi)h+='<p class="warn" style="margin:4px 0">È solo la pagina di sintesi: per il confronto completo carica il modello 730 precompilato con il prospetto di liquidazione (dal sito dell\'Agenzia, scarica il PDF del modello).</p>';
   if(!d.preApplied)h+=`<p class="note" style="margin:4px 0">Importa redditi e ritenute, familiari, spese del quadro E, bonus casa in corso e cedolare secca come base per l'anno ${esc(ya)}. Gli importi del quadro E vanno anche nel confronto con il precompilato.</p><div class="row"><button data-pre="${esc(d.id)}">Importa come base</button></div>`;
   else h+='<p class="note" style="margin:4px 0">Dati importati.</p>';
   if(ya&&Object.keys(Lq).length){const L=M.liquida(S.items,S.prof,ya);
@@ -158,7 +161,8 @@ async function importPre(d){const P=d.estr.precompilato||{},ya=+P.anno_redditi||
   if(num(c.reddito_lavoro_dipendente)!==null)yb.red=Math.round(num(c.reddito_lavoro_dipendente));
   if(num(c.giorni_lavoro)!==null)yb.gg=num(c.giorni_lavoro);
   if(num(P.altri_redditi))yb.altri=num(P.altri_redditi);if(num(P.oneri_deducibili))yb.ded=num(P.oneri_deducibili);
-  yb.cu={...(yb.cu||{}),ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:num(c.add_com_acconto)!==null||num(c.add_com_saldo)!==null?(num(c.add_com_acconto)||0)+(num(c.add_com_saldo)||0):num(c.addizionale_comunale),add_com_acc:num(c.add_com_acconto),add_com_saldo:num(c.add_com_saldo),acconto_comunale_succ:num(c.acconto_comunale_succ),ti_erogato:num(c.ti_erogato),docId:d.id};
+  const nn=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==null&&v!==undefined));
+  yb.cu={...(yb.cu||{}),...nn({ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),addizionale_comunale:num(c.add_com_acconto)!==null||num(c.add_com_saldo)!==null?(num(c.add_com_acconto)||0)+(num(c.add_com_saldo)||0):num(c.addizionale_comunale),add_com_acc:num(c.add_com_acconto),add_com_saldo:num(c.add_com_saldo),acconto_comunale_succ:num(c.acconto_comunale_succ),ti_erogato:num(c.ti_erogato)}),docId:d.id};
   const ce=P.cedolare||{};if(num(ce.canoni_21))yb.ced21=num(ce.canoni_21);if(num(ce.canoni_10))yb.ced10=num(ce.canoni_10);if(num(ce.acconti_versati))yb.cedAcc=num(ce.acconti_versati);
   const fam=(P.familiari||[]).filter(f=>['coniuge','figlio','altro'].includes(f.tipo));
   if(fam.length&&!(S.prof.fam||[]).length)S.prof.fam=fam.map(f=>({tipo:f.tipo,nome:f.nome||'',eta:num(f.eta),mesi:num(f.mesi)??12,perc:num(f.perc)||100}));
@@ -176,20 +180,21 @@ function renderDocs(){
     const e=d.estr||null, open=d.url&&/^(https:\/\/|\/_blob\/)/.test(d.url);
     let body='';
     if(busy[d.id])body=`<p class="note">${esc(busy[d.id])}</p>`;
-    else if(d.err)body=`<p class="warn">${esc(d.err)}</p>${files[d.id]?`<button class="link" data-read="${esc(d.id)}">Riprova la lettura</button>`:''}`;
+    else if(d.err)body=`<p class="warn">${esc(d.err)}</p>${files[d.id]||open?`<button class="link" data-read="${esc(d.id)}">Riprova la lettura</button>`:''}`;
     else if(e){
       body+=e.descrizione?`<p style="margin:4px 0">${esc(e.descrizione)}</p>`:'';
       if(e.note)body+=`<p class="note" style="margin:4px 0">${esc(e.note)}</p>`;
       if(e.cu&&!d.cuApplied){const c=e.cu;const F=[['Datore',c.datore,0],['Reddito lavoro dipendente',c.reddito_lavoro_dipendente,1],['Giorni di lavoro',c.giorni_lavoro,2],['Ritenute IRPEF',c.ritenute_irpef,1],['Addizionale regionale',c.addizionale_regionale,1],['Addizionale comunale (acconto + saldo)',(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),1]];
         body+=`<div class="prop"><strong>Dati della CU</strong><table><tbody>${F.map(([l,v,t])=>`<tr><td>${esc(l)}</td><td class="n">${v===null||v===undefined||v===''?'—':t===1?esc(eur(num(v)||0)):esc(v)}</td></tr>`).join('')}</tbody></table><div class="row"><button data-cu="${esc(d.id)}">Usa questi dati nel profilo</button><button class="ghost" data-cux="${esc(d.id)}">Ignora</button></div></div>`}
       if(e.precompilato)body+=prePanel(d);
+      else if(e.tipo==='precompilato')body+=`<p class="warn" style="margin:4px 0">Letto con la versione precedente, che non usava la pagina di sintesi. Premi "Rileggi con Claude" per ricavarne i dati.</p>`;
       const bc=(e.bonus_casa||[]);
       if(bc.length&&!d.bcApplied)body+=`<div class="prop"><strong>Lavori per il bonus casa</strong><table><tbody>${bc.map(b=>`<tr><td>${esc((M.EDIL[b.tipo]||M.EDIL.altro).n)}${b.des?', '+esc(b.des):''}</td><td>${esc(b.anno??'')}</td><td class="n">${esc(eur(num(b.imp)||0))}</td></tr>`).join('')}</tbody></table><div class="row"><button data-bc="${esc(d.id)}">Aggiungi ai bonus casa</button></div></div>`;
       const sp=(e.spese||[]).filter((s,i)=>!(d.done||[]).includes(i));
       if(sp.length){body+=`<div class="prop"><strong>Spese trovate</strong> <span class="note">controlla e correggi prima di aggiungerle</span><div class="scroll"><table class="stack"><thead><tr><th></th><th>Categoria</th><th>Data</th><th>Descrizione</th><th>Per chi</th><th class="n">Importo</th></tr></thead><tbody>${(e.spese||[]).map((s,i)=>(d.done||[]).includes(i)?'':`<tr data-doc="${esc(d.id)}" data-i="${i}"><td><input type="checkbox" class="sel" checked aria-label="Includi" style="width:22px;min-height:22px"></td><td><select class="pc">${catOpts(C[s.cat]?s.cat:'san')}</select></td><td><input class="pd" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(s.data||'')?s.data:today())}"></td><td><input class="pe" value="${esc(s.des||'')}"></td><td><input class="pb" value="${esc(s.ben||'')}" list="persone"></td><td class="n"><input class="pi" type="number" step="0.01" min="0" value="${esc(num(s.imp)??'')}"></td></tr>`).join('')}</tbody></table></div><div class="row"><button data-add="${esc(d.id)}">Aggiungi le spese selezionate</button></div></div>`}
       else if(!e.precompilato&&!(e.cu&&!d.cuApplied)&&!(bc.length&&!d.bcApplied))body+=`<p class="note">${(d.done||[]).length?'Dati già registrati.':'Nessuna spesa detraibile trovata.'}</p>`;
-    }else body=`<p class="note">Non ancora letto.</p>${files[d.id]?`<button class="link" data-read="${esc(d.id)}">Leggi con Claude</button>`:''}`;
-    return `<div class="doc"><h3>${esc(d.name)} ${e&&e.tipo?`<span class="pill">${esc(TIPI[e.tipo]||e.tipo)}</span>`:''}</h3><div class="meta">Caricato il ${esc(new Date(d.ts||0).toLocaleDateString("it-IT"))}${open?` · <a href="${esc(d.url)}" target="_blank" rel="noopener">Apri</a>`:d.local?' · non archiviato online':''} · <button class="link" data-rm="${esc(d.id)}">Elimina</button></div>${body}</div>`;
+    }else body=`<p class="note">Non ancora letto.</p>${files[d.id]||open?`<button class="link" data-read="${esc(d.id)}">Leggi con Claude</button>`:''}`;
+    return `<div class="doc"><h3>${esc(d.name)} ${e&&e.tipo?`<span class="pill">${esc(TIPI[e.tipo]||e.tipo)}</span>`:''}</h3><div class="meta">Caricato il ${esc(new Date(d.ts||0).toLocaleDateString("it-IT"))}${open?` · <button class="link" data-open="${esc(d.id)}">Apri</button>`:d.local?' · non archiviato online':''}${e&&(open||files[d.id])&&!busy[d.id]?` · <button class="link" data-read="${esc(d.id)}">Rileggi con Claude</button>`:''} · <button class="link" data-rm="${esc(d.id)}">Elimina</button></div>${body}</div>`;
   }).join('')||'<p class="note">Nessun documento caricato.</p>';
 }
 async function saveDoc(d){const i=S.docs.findIndex(x=>x.id===d.id);if(i>=0)S.docs[i]=d;else S.docs.push(d);try{await S.put(d)}catch(e){}}
@@ -203,8 +208,24 @@ async function handleFiles(list){
     await readDoc(d);
   }
 }
+async function fileOf(d){if(files[d.id])return files[d.id];
+  if(!d.url||!/^(https:\/\/|\/_blob\/)/.test(d.url))return null;
+  const r=await fetch(d.url);if(!r.ok)throw new Error('archivio non raggiungibile ('+r.status+')');
+  const b=await r.blob();return files[d.id]=new File([b],d.name||'documento',{type:d.type||b.type})}
+async function openDoc(d){const V=$('viewer'),B=$('vB');$('vT').textContent=d.name||'Documento';$('vN').textContent='Apro il documento…';B.innerHTML='';V.hidden=false;$('vX').focus();
+  try{const f=await fileOf(d);if(!f)throw new Error('il file non è nell\'archivio online');
+    if(f.type.startsWith('image/')){const i=new Image();i.alt=d.name||'';i.src=URL.createObjectURL(f);B.appendChild(i);$('vN').textContent='';return}
+    const lib=await M.docs.pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+    for(let p=1;p<=pdf.numPages&&!V.hidden;p++){$('vN').textContent='pagina '+p+' di '+pdf.numPages;const pg=await pdf.getPage(p);const w=Math.min(1100,B.clientWidth-32)||800;const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:w/v0.width*(window.devicePixelRatio||1)});
+      const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.width=w+'px';B.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}
+    $('vN').textContent=pdf.numPages+(pdf.numPages===1?' pagina':' pagine')}
+  catch(e){$('vN').textContent='';B.innerHTML=`<p class="warn">Non riesco ad aprire il documento: ${esc((e&&e.message)||e)}</p>`}}
+const closeV=()=>{$('viewer').hidden=true;$('vB').innerHTML=''};
+$('vX').addEventListener('click',closeV);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)closeV()});
 async function readDoc(d){
-  const file=files[d.id];if(!file)return;
+  let file=null;try{file=await fileOf(d)}catch(e){d.err='Non riesco a riprendere il file: '+e.message;renderDocs();return}
+  if(!file)return;
   delete d.err;busy[d.id]='Leggo il documento…';renderDocs();
   try{
     const rd=await M.docs.read(file,m=>{busy[d.id]=m;renderDocs()});
@@ -212,7 +233,7 @@ async function readDoc(d){
     const v=await M.docs.ask(d.name,rd);
     if(!v)throw new Error('Risposta non leggibile.');
     d.estr={precompilato:v.precompilato||null,tipo:v.tipo,descrizione:v.descrizione,anno:v.anno,cu:v.cu||null,spese:Array.isArray(v.spese)?v.spese.slice(0,60):[],bonus_casa:Array.isArray(v.bonus_casa)?v.bonus_casa.slice(0,10):[],note:v.note};
-    d.done=[];
+    d.done=[];delete d.preApplied;delete d.cuApplied;delete d.bcApplied;
   }catch(e){d.err=e&&e.code==='rate_limited'?'Troppe richieste: riprova tra qualche minuto.':(e&&e.code==='not_granted')?'Lettura automatica non autorizzata: puoi inserire i dati a mano.':'Lettura non riuscita: '+((e&&e.message)||e)}
   delete busy[d.id];await saveDoc(d);renderDocs();
 }
@@ -223,13 +244,14 @@ const drop=$('drop');
 drop.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
 $('docList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
-  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm||ds.bc||ds.pre));if(!d)return;
+  const d=S.docs.find(x=>x.id===(ds.read||ds.cu||ds.cux||ds.add||ds.rm||ds.bc||ds.pre||ds.open));if(!d)return;
+  if(ds.open)return openDoc(d);
   if(ds.pre)await importPre(d);
   if(ds.bc){S.prof.edil=[...(S.prof.edil||[]),...(d.estr.bonus_casa||[]).map(b=>({tipo:M.EDIL[b.tipo]?b.tipo:'altro',des:b.des||'',anno:num(b.anno)||+$('anno').value,imp:num(b.imp)||0,pc:true,perc:'',rate:'',docId:d.id}))];
     d.bcApplied=true;renderEd();saveProf();await saveDoc(d);renderDocs();render();toast('Interventi aggiunti ai bonus casa',false)}
   if(ds.read)readDoc(d);
   if(ds.cux){d.cuApplied=true;await saveDoc(d);renderDocs()}
-  if(ds.cu){const c=d.estr.cu||{};const ya=+d.estr.anno;if(ya===2025||ya===2026)$('anno').value=String(ya);const p=Y();
+  if(ds.cu){const c=d.estr.cu||{};const ya=+d.estr.anno;if(ya===2025||ya===2026){$('anno').value=String(ya);S.prof.anno=String(ya)}const p=Y();
     if(num(c.reddito_lavoro_dipendente)!==null)p.red=Math.round(num(c.reddito_lavoro_dipendente));
     if(num(c.giorni_lavoro)!==null)p.gg=num(c.giorni_lavoro);
     p.cu={...(p.cu||{}),datore:c.datore||'',ritenute_irpef:num(c.ritenute_irpef),addizionale_regionale:num(c.addizionale_regionale),add_com_acc:num(c.acconto_addizionale_comunale),add_com_saldo:num(c.saldo_addizionale_comunale),addizionale_comunale:(num(c.acconto_addizionale_comunale)||0)+(num(c.saldo_addizionale_comunale)||0),acconto_comunale_succ:num(c.acconto_addizionale_comunale_anno_successivo),ti_erogato:num(c.trattamento_integrativo_erogato),docId:d.id};
@@ -296,6 +318,7 @@ $('cpFasc').addEventListener('click',async()=>{const t=document.createElement('d
 render();renderDocs();
 S.load().then(mode=>{
   status(mode==='db'?'Dati salvati nel tuo account, privati e disponibili su ogni dispositivo.':'Archivio online non raggiungibile: i dati restano solo in questo browser.');
+  if(S.prof.anno&&[...$('anno').options].some(o=>o.value===String(S.prof.anno)))$('anno').value=String(S.prof.anno);
   migrate();fillProf();fillAn();render();renderDocs();
 });
 }

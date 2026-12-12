@@ -74,3 +74,11 @@ label.btn:focus-within .fakebtn{outline:3px solid var(--teal);outline-offset:2px
 .iss li.err{color:var(--warn)}
 .iss li.info{color:var(--mut)}
 .ok{color:var(--teal);font-weight:600}
+.yrn{font-size:13px;opacity:.85;margin:6px 0 0!important}
+#viewer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+#viewer[hidden]{display:none}
+.vbar{display:flex;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.vbar strong{flex:1;overflow-wrap:anywhere}
+#vB{flex:1;overflow:auto;padding:16px;background:light-dark(#e9eded,#071012);text-align:center}
+#vB canvas,#vB img{display:block;margin:0 auto 16px;max-width:100%;height:auto;box-shadow:0 1px 4px rgba(0,0,0,.25);background:#fff}
+:fullscreen body,body:fullscreen{overflow:auto}

@@ -13,8 +13,10 @@
   <div>
     <h1>Il mio 730</h1>
     <p>Registra le spese detraibili durante l'anno: la pagina applica franchigie, massimali e tetti e stima quanto torna indietro con la dichiarazione.</p>
-    <div class="yr"><label for="anno" style="color:#fff">Anno delle spese</label>
-      <select id="anno" style="width:auto"><option value="2026">2026 (730/2027)</option><option value="2025">2025 (730/2026)</option></select></div>
+    <div class="yr"><label for="anno" style="color:#fff">Dichiarazione su cui lavori</label>
+      <select id="anno" style="width:auto"><option value="2025">730/2026 · redditi e spese del 2025</option><option value="2026">730/2027 · redditi e spese del 2026</option></select>
+      <button type="button" class="ghost" id="fs" style="color:#fff;border-color:#fff">Tutta pagina</button></div>
+    <p class="yrn">Il 730 si presenta l'anno dopo: CU 2026 e precompilato 2026 riguardano i redditi del 2025.</p>
     <div id="status">Caricamento dei dati…</div>
   </div>
   <div class="figs">
@@ -180,6 +182,7 @@
   </section>
 </aside>
 </main>
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vT"><div class="vbar"><strong id="vT"></strong><span class="note" id="vN"></span><button type="button" id="vX">Chiudi</button></div><div id="vB"></div></div>
 <div id="toast" role="status"><span id="tMsg"></span><button type="button" id="undo">Annulla</button></div>
 
 <script src="js/rules.js"></script>
